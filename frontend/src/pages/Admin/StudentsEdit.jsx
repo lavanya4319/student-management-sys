@@ -1,0 +1,73 @@
+import React, { useEffect, useState } from "react";
+import AdminLayout from "../../layouts/AdminLayout";
+import api from "../../services/api";
+import { useNavigate, useParams } from "react-router-dom";
+
+function StudentsEdit() {
+  const [form, setForm] = useState({ full_name: "", roll_no: "", class: "", year: "" });
+  const navigate = useNavigate();
+  const { id } = useParams();
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await api.get(`/students/${id}`);
+        const s = res.data.student;
+        setForm({
+          full_name: s.full_name || s.user_full_name || "",
+          roll_no: s.roll_no || s.roll_number || "",
+          class: s.class || s.section || s.department || "",
+          year: s.year || "",
+        });
+      } catch (err) {
+        console.error(err);
+        alert('Failed to load student');
+      }
+    };
+    load();
+  }, [id]);
+
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        full_name: form.full_name,
+        roll_no: form.roll_no,
+        roll_number: form.roll_no,
+        class: form.class,
+        section: form.class,
+        year: form.year ? Number(form.year) : null,
+      };
+      await api.put(`/students/${id}`, payload);
+      navigate('/admin/students');
+    } catch (err) {
+      console.error(err);
+      alert('Failed to update student');
+    }
+  };
+
+  return (
+    <AdminLayout>
+      <h1>Edit Student</h1>
+      <form onSubmit={handleSubmit} style={{ maxWidth: 600, display: 'grid', gap: 16 }}>
+        <label>Name
+          <input name="full_name" value={form.full_name} onChange={handleChange} />
+        </label>
+        <label>Roll No
+          <input name="roll_no" value={form.roll_no} onChange={handleChange} />
+        </label>
+        <label>Class
+          <input name="class" value={form.class} onChange={handleChange} />
+        </label>
+        <label>Year
+          <input name="year" value={form.year} onChange={handleChange} />
+        </label>
+        <button type="submit" className="primary-button">Save</button>
+      </form>
+    </AdminLayout>
+  );
+}
+
+export default StudentsEdit;

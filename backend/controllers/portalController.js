@@ -1,0 +1,158 @@
+const pool = require("../config/db");
+
+const getStudentPortal = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const studentResult = await pool.query(
+      `SELECT s.*, u.full_name AS user_full_name, u.email AS user_email
+       FROM students s
+       LEFT JOIN users u ON s.user_id = u.id
+       WHERE s.user_id = $1`,
+      [userId]
+    );
+
+    if (studentResult.rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Student record not found" });
+    }
+
+    const student = studentResult.rows[0];
+    const studentId = student.id;
+
+    const marksResult = await pool.query(
+      `SELECT m.id, m.score, m.max_score, m.term, s.name AS subject_name, m.created_at
+       FROM marks m
+       LEFT JOIN subjects s ON m.subject_id = s.id
+       WHERE m.student_id = $1
+       ORDER BY m.created_at DESC`,
+      [studentId]
+    );
+
+    const attendanceResult = await pool.query(
+      `SELECT a.id, a.date, a.status, u.full_name AS teacher_name
+       FROM attendance a
+       LEFT JOIN teachers t ON a.teacher_id = t.id
+       LEFT JOIN users u ON t.user_id = u.id
+       WHERE a.student_id = $1
+       ORDER BY a.date DESC
+       LIMIT 10`,
+      [studentId]
+    );
+
+    const notificationsResult = await pool.query(
+      `SELECT id, title, message, created_at
+       FROM notifications
+       WHERE target_role = 'student' OR target_user = $1
+       ORDER BY created_at DESC
+       LIMIT 10`,
+      [userId]
+    );
+
+    const progress = marksResult.rows.length
+      ? Math.round(
+          marksResult.rows.reduce((sum, mark) => sum + (Number(mark.score) / Number(mark.max_score || 1)) * 100, 0) /
+            marksResult.rows.length
+        )
+      : 0;
+
+    res.json({
+      success: true,
+      student: {
+        id: student.id,
+        name: student.user_full_name,
+        email: student.user_email,
+        roll_number: student.roll_number || student.roll_no || null,
+        section: student.section,
+        department: student.department,
+        year: student.year,
+        phone: student.phone,
+      },
+      marks: marksResult.rows,
+      attendance: attendanceResult.rows,
+      notifications: notificationsResult.rows,
+      progress,
+    });
+  } catch (err) {
+    console.error('Student portal error:', err);
+    res.status(500).json({ success: false, message: 'Server error', detail: err.message });
+  }
+};
+
+const searchStudentByRoll = async (req, res) => {
+  try {
+    const rollNumber = String(req.query.roll_number || req.query.roll || "").trim();
+    if (!rollNumber) {
+      return res.status(400).json({ success: false, message: 'roll_number query is required' });
+    }
+
+    const result = await pool.query(
+      `SELECT s.*, u.full_name AS user_full_name, u.email AS user_email
+       FROM students s
+       LEFT JOIN users u ON s.user_id = u.id
+       WHERE s.roll_number = $1 OR s.roll_no = $1`,
+      [rollNumber]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+
+    const student = result.rows[0];
+    res.json({
+      success: true,
+      student: {
+        id: student.id,
+        name: student.user_full_name,
+        email: student.user_email,
+        roll_number: student.roll_number || student.roll_no || null,
+        section: student.section,
+        department: student.department,
+        year: student.year,
+        phone: student.phone,
+      },
+    });
+  } catch (err) {
+    console.error('Search student error:', err);
+    res.status(500).json({ success: false, message: 'Server error', detail: err.message });
+  }
+};
+
+const postAttendance = async (req, res) => {
+  try {
+    const { roll_number, date, status } = req.body;
+    if (!roll_number || !date || !status) {
+      return res.status(400).json({ success: false, message: 'roll_number, date and status are required' });
+    }
+
+    const studentRes = await pool.query(
+      `SELECT id FROM students WHERE roll_number = $1 OR roll_no = $1`,
+      [roll_number]
+    );
+    if (studentRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+
+    const studentId = studentRes.rows[0].id;
+    let teacherId = null;
+
+    if (req.user.role === 'teacher') {
+      const teacherRes = await pool.query('SELECT id FROM teachers WHERE user_id = $1', [req.user.id]);
+      if (teacherRes.rows.length > 0) teacherId = teacherRes.rows[0].id;
+    }
+
+    const insertRes = await pool.query(
+      'INSERT INTO attendance(student_id, date, status, teacher_id) VALUES($1, $2, $3, $4) RETURNING *',
+      [studentId, date, status, teacherId]
+    );
+
+    res.json({ success: true, attendance: insertRes.rows[0] });
+  } catch (err) {
+    console.error('Post attendance error:', err);
+    res.status(500).json({ success: false, message: 'Server error', detail: err.message });
+  }
+};
+
+module.exports = {
+  getStudentPortal,
+  searchStudentByRoll,
+  postAttendance,
+};
