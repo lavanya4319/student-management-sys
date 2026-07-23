@@ -2,7 +2,28 @@ const pool = require("../config/db");
 
 const getStudents = async (req, res) => {
   try {
-    // Try to include user info if available
+    if (req.user?.role === 'student') {
+      const ownStudentResult = await pool.query(
+        'SELECT id FROM students WHERE user_id = $1',
+        [req.user.id]
+      );
+      const ownStudentId = ownStudentResult.rows[0]?.id;
+
+      if (!ownStudentId) {
+        return res.status(404).json({ success: false, message: 'Student record not found' });
+      }
+
+      const result = await pool.query(
+        `SELECT s.*, u.full_name AS user_full_name, u.email AS user_email
+         FROM students s
+         LEFT JOIN users u ON s.user_id = u.id
+         WHERE s.id = $1
+         ORDER BY s.id`,
+        [ownStudentId]
+      );
+      return res.json({ success: true, students: result.rows });
+    }
+
     const result = await pool.query(
       `SELECT s.*, u.full_name AS user_full_name, u.email AS user_email
        FROM students s
@@ -19,6 +40,22 @@ const getStudents = async (req, res) => {
 const getStudentById = async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (req.user?.role === 'student') {
+      const ownStudentResult = await pool.query(
+        'SELECT id FROM students WHERE user_id = $1',
+        [req.user.id]
+      );
+      const ownStudentId = ownStudentResult.rows[0]?.id;
+
+      if (!ownStudentId || Number(ownStudentId) !== Number(id)) {
+        return res.status(403).json({
+          success: false,
+          message: 'You can only access your own student account',
+        });
+      }
+    }
+
     const result = await pool.query(
       `SELECT s.*, u.full_name AS user_full_name, u.email AS user_email
        FROM students s

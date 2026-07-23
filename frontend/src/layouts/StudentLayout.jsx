@@ -1,8 +1,12 @@
 import Header from "../components/Header";
 import { NavLink, useNavigate } from "react-router-dom";
+import { useStudentPortal } from "../context/StudentPortalContext";
 
 function StudentLayout({ children }) {
   const navigate = useNavigate();
+  const { student } = useStudentPortal();
+  const initials = student?.name ? student.name.charAt(0).toUpperCase() : "S";
+  const studentName = student?.name || "Student";
   return (
     <div className="role-shell student-shell">
       <Header />
@@ -16,9 +20,9 @@ function StudentLayout({ children }) {
       <div className="student-shell-main">
         <aside className="student-sidebar">
           <div className="student-profile-card">
-            <div className="student-avatar">S</div>
+            <div className="student-avatar">{initials}</div>
             <div>
-              <div className="student-name">Student One</div>
+              <div className="student-name">{studentName}</div>
               <div className="student-role">Student</div>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 
 // Authentication Pages
 import Login from "./pages/Auth/Login";
@@ -36,6 +36,7 @@ import ParentMeetingRequests from "./pages/Parent/MeetingRequests";
 import ParentStudents from "./pages/Parent/Students";
 import HomeRedirect from "./components/HomeRedirect";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { StudentPortalProvider } from "./context/StudentPortalContext";
 
 function App() {
   return (
@@ -65,15 +66,17 @@ function App() {
         <Route path="/teacher/assignments" element={<ProtectedRoute roles={["teacher"]}><TeacherAssignments /></ProtectedRoute>} />
         <Route path="/teacher/add-student" element={<ProtectedRoute roles={["teacher"]}><TeachersAddStudent /></ProtectedRoute>} />
         <Route path="/teacher/send-meeting-request" element={<ProtectedRoute roles={["teacher"]}><TeacherSendMeetingRequest /></ProtectedRoute>} />
-        <Route path="/student/dashboard" element={<ProtectedRoute roles={["student"]}><StudentDashboard /></ProtectedRoute>} />
-        <Route path="/student/assignments" element={<ProtectedRoute roles={["student"]}><StudentAssignments /></ProtectedRoute>} />
-        <Route path="/student/profile" element={<ProtectedRoute roles={["student"]}><StudentProfile /></ProtectedRoute>} />
-        <Route path="/student/attendance" element={<ProtectedRoute roles={["student"]}><StudentAttendance /></ProtectedRoute>} />
-        <Route path="/student/results" element={<ProtectedRoute roles={["student"]}><StudentResults /></ProtectedRoute>} />
-        <Route path="/student/library" element={<ProtectedRoute roles={["student"]}><StudentLibrary /></ProtectedRoute>} />
-        <Route path="/student/notifications" element={<ProtectedRoute roles={["student"]}><StudentNotifications /></ProtectedRoute>} />
-        <Route path="/student/leave" element={<ProtectedRoute roles={["student"]}><StudentLeave /></ProtectedRoute>} />
-        <Route path="/student/feedback" element={<ProtectedRoute roles={["student"]}><StudentFeedback /></ProtectedRoute>} />
+        <Route element={<StudentPortalProvider><Outlet /></StudentPortalProvider>}>
+          <Route path="/student/dashboard" element={<ProtectedRoute roles={["student"]}><StudentDashboard /></ProtectedRoute>} />
+          <Route path="/student/assignments" element={<ProtectedRoute roles={["student"]}><StudentAssignments /></ProtectedRoute>} />
+          <Route path="/student/profile" element={<ProtectedRoute roles={["student"]}><StudentProfile /></ProtectedRoute>} />
+          <Route path="/student/attendance" element={<ProtectedRoute roles={["student"]}><StudentAttendance /></ProtectedRoute>} />
+          <Route path="/student/results" element={<ProtectedRoute roles={["student"]}><StudentResults /></ProtectedRoute>} />
+          <Route path="/student/library" element={<ProtectedRoute roles={["student"]}><StudentLibrary /></ProtectedRoute>} />
+          <Route path="/student/notifications" element={<ProtectedRoute roles={["student"]}><StudentNotifications /></ProtectedRoute>} />
+          <Route path="/student/leave" element={<ProtectedRoute roles={["student"]}><StudentLeave /></ProtectedRoute>} />
+          <Route path="/student/feedback" element={<ProtectedRoute roles={["student"]}><StudentFeedback /></ProtectedRoute>} />
+        </Route>
         <Route path="/parent/dashboard" element={<ProtectedRoute roles={["parent"]}><ParentDashboard /></ProtectedRoute>} />
         <Route path="/parent/students" element={<ProtectedRoute roles={["parent"]}><ParentStudents /></ProtectedRoute>} />
         <Route path="/parent/meeting-requests" element={<ProtectedRoute roles={["parent"]}><ParentMeetingRequests /></ProtectedRoute>} />

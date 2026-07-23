@@ -30,13 +30,15 @@ function TeacherDashboard() {
         date: attendanceDate,
         status: attendanceStatus,
       };
-      await portalApi.postAttendance(payload);
+      const res = await portalApi.postAttendance(payload);
+      const posted = res.data?.attendance || null;
+      const student = res.data?.student || null;
       setPostedRecords((prev) => [
         {
-          id: Date.now(),
-          rollNumber: rollNumber.trim(),
-          date: attendanceDate,
-          status: attendanceStatus,
+          id: posted?.id || Date.now(),
+          rollNumber: student?.roll_number || student?.roll_no || rollNumber.trim(),
+          date: posted?.date || attendanceDate,
+          status: posted?.status || attendanceStatus,
           note: attendanceNote,
         },
         ...prev,

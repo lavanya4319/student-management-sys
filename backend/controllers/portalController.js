@@ -3,16 +3,18 @@ const pool = require("../config/db");
 const getStudentPortal = async (req, res) => {
   try {
     const userId = req.user.id;
+    const userEmail = req.user.email || null;
+
     const studentResult = await pool.query(
       `SELECT s.*, u.full_name AS user_full_name, u.email AS user_email
        FROM students s
        LEFT JOIN users u ON s.user_id = u.id
-       WHERE s.user_id = $1`,
-      [userId]
+       WHERE s.user_id = $1 OR (s.email IS NOT NULL AND LOWER(s.email) = LOWER($2))`,
+      [userId, userEmail]
     );
 
     if (studentResult.rows.length === 0) {
-      return res.status(404).json({ success: false, message: "Student record not found" });
+      return res.status(404).json({ success: false, message: "Student record not found. Please check that your account has an associated student profile." });
     }
 
     const student = studentResult.rows[0];
@@ -54,6 +56,29 @@ const getStudentPortal = async (req, res) => {
         )
       : 0;
 
+    const rewards = [];
+    if (progress >= 90) {
+      rewards.push({
+        title: 'Honor Roll',
+        description: 'Excellent performance — you are one of the top achievers this term.',
+      });
+    } else if (progress >= 75) {
+      rewards.push({
+        title: 'Merit Badge',
+        description: 'Great progress. Keep up the strong academic performance.',
+      });
+    } else if (progress > 0) {
+      rewards.push({
+        title: 'Improvement Goal',
+        description: 'You are on the right track. Keep working to improve your scores.',
+      });
+    } else {
+      rewards.push({
+        title: 'Welcome Reward',
+        description: 'Attend classes and submit assignments to start earning rewards.',
+      });
+    }
+
     res.json({
       success: true,
       student: {
@@ -69,6 +94,7 @@ const getStudentPortal = async (req, res) => {
       marks: marksResult.rows,
       attendance: attendanceResult.rows,
       notifications: notificationsResult.rows,
+      rewards,
       progress,
     });
   } catch (err) {
@@ -179,7 +205,14 @@ const postAttendance = async (req, res) => {
       [studentId, date, status, teacherId]
     );
 
-    res.json({ success: true, attendance: insertRes.rows[0] });
+    // include matched student info in response to help client-side confirm which student record was used
+    const inserted = insertRes.rows[0];
+    const studentRow = await pool.query('SELECT id, roll_number, roll_no, section, department FROM students WHERE id = $1', [studentId]);
+    const studentInfo = studentRow.rows[0] || null;
+
+    console.log('Attendance posted', { insertedId: inserted.id, studentId, roll_number: studentInfo?.roll_number || studentInfo?.roll_no });
+
+    res.json({ success: true, attendance: inserted, student: studentInfo });
   } catch (err) {
     console.error('Post attendance error:', err);
     res.status(500).json({ success: false, message: 'Server error', detail: err.message });

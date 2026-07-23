@@ -8,8 +8,8 @@ export default function ProtectedRoute({ roles = [], children }) {
     const user = JSON.parse(raw);
     if (!roles.length) return children; // open to any authenticated user
     if (roles.includes(user.role)) return children;
-    // not authorized
-    return <Navigate to='/' replace />;
+    // not authorized for this route, go to role-specific home
+    return <Navigate to='/home' replace />;
   } catch (e) {
     return <Navigate to='/' replace />;
   }

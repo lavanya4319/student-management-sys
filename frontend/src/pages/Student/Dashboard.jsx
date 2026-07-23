@@ -1,40 +1,20 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import StudentLayout from "../../layouts/StudentLayout";
-import portalApi from "../../services/portalApi";
+import { useStudentPortal } from "../../context/StudentPortalContext";
 
 function StudentDashboard() {
-  const [student, setStudent] = useState(null);
-  const [marks, setMarks] = useState([]);
-  const [attendance, setAttendance] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [progress, setProgress] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [lastUpdated, setLastUpdated] = useState(null);
-
-  const loadPortal = async () => {
-    try {
-      setLoading(true);
-      const res = await portalApi.getStudentPortal();
-      const data = res.data;
-      setStudent(data.student);
-      setMarks(data.marks || []);
-      setAttendance(data.attendance || []);
-      setNotifications(data.notifications || []);
-      setProgress(data.progress || 0);
-      setLastUpdated(new Date());
-    } catch (err) {
-      console.error(err);
-      alert(err.response?.data?.message || "Unable to load student portal");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadPortal();
-    const interval = setInterval(loadPortal, 30000);
-    return () => clearInterval(interval);
-  }, []);
+  const {
+    student,
+    marks,
+    attendance,
+    notifications,
+    rewards,
+    progress,
+    loading,
+    error,
+    lastUpdated,
+    refreshPortal,
+  } = useStudentPortal();
 
   const presentCount = attendance.filter((item) => item.status === "present").length;
   const absentCount = attendance.filter((item) => item.status === "absent").length;
@@ -53,6 +33,21 @@ function StudentDashboard() {
     return (
       <StudentLayout>
         <div style={{ padding: 24, color: "#4f6258" }}>Loading student dashboard...</div>
+      </StudentLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <StudentLayout>
+        <div style={{ padding: 24, color: "#d32f2f" }}>
+          {error}
+          <div>
+            <button onClick={refreshPortal} className="primary-button" style={{ marginTop: 16 }}>
+              Retry
+            </button>
+          </div>
+        </div>
       </StudentLayout>
     );
   }
@@ -163,23 +158,22 @@ function StudentDashboard() {
           <section className="panel student-panel">
             <div className="panel-heading">
               <div>
-                <h2>Recent notices</h2>
-                <p>Important updates from school and your teachers.</p>
+                <h2>Rewards</h2>
+                <p>Achievements and recognition earned from your academic progress.</p>
               </div>
             </div>
-            {notifications.length ? (
-              notifications.map((note) => (
-                <div className="announcement" key={note.id}>
-                  <div className="announcement-dot dot-teal" />
-                  <div>
-                    <strong>{note.title}</strong>
-                    <p>{note.message}</p>
+            <div style={{ padding: 16, display: 'grid', gap: 12 }}>
+              {rewards.length ? (
+                rewards.map((reward, index) => (
+                  <div key={index} style={{ border: '1px solid #d1e7dd', padding: 14, borderRadius: 10, backgroundColor: '#eff9f4' }}>
+                    <strong>{reward.title}</strong>
+                    <p style={{ margin: '8px 0 0' }}>{reward.description}</p>
                   </div>
-                </div>
-              ))
-            ) : (
-              <p style={{ padding: 16 }}>No notifications have arrived yet.</p>
-            )}
+                ))
+              ) : (
+                <p>No rewards available yet. Keep learning to earn rewards.</p>
+              )}
+            </div>
           </section>
 
           <section className="panel student-panel">
