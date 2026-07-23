@@ -50,22 +50,34 @@ function StudentsEdit() {
 
   return (
     <AdminLayout>
-      <h1>Edit Student</h1>
-      <form onSubmit={handleSubmit} style={{ maxWidth: 600, display: 'grid', gap: 16 }}>
-        <label>Name
-          <input name="full_name" value={form.full_name} onChange={handleChange} />
-        </label>
-        <label>Roll No
-          <input name="roll_no" value={form.roll_no} onChange={handleChange} />
-        </label>
-        <label>Class
-          <input name="class" value={form.class} onChange={handleChange} />
-        </label>
-        <label>Year
-          <input name="year" value={form.year} onChange={handleChange} />
-        </label>
-        <button type="submit" className="primary-button">Save</button>
-      </form>
+      <div className="panel">
+        <div className="panel-heading">
+          <div>
+            <div className="eyebrow">Student Update</div>
+            <h2>Edit Student</h2>
+            <p className="muted">Update student details in one place.</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} style={{ maxWidth: 760, display: 'grid', gap: 14, marginTop: 8 }}>
+          <label>Name
+            <input name="full_name" value={form.full_name} onChange={handleChange} />
+          </label>
+          <label>Roll No
+            <input name="roll_no" value={form.roll_no} onChange={handleChange} />
+          </label>
+          <label>Class
+            <input name="class" value={form.class} onChange={handleChange} />
+          </label>
+          <label>Year
+            <input name="year" value={form.year} onChange={handleChange} />
+          </label>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <button type="submit" className="primary-button">Save Changes</button>
+            <button type="button" className="quiet-button" onClick={() => navigate('/admin/students')}>Cancel</button>
+          </div>
+        </form>
+      </div>
     </AdminLayout>
   );
 }

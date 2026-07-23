@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import TeacherLayout from "../../layouts/TeacherLayout";
 import NotificationPanel from "../../components/NotificationPanel";
 import portalApi from "../../services/portalApi";
@@ -12,6 +13,7 @@ function TeacherDashboard() {
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceMessage, setAttendanceMessage] = useState("");
   const [postedRecords, setPostedRecords] = useState([]);
+  const navigate = useNavigate();
 
   const handleSubmitAttendance = async (e) => {
     e.preventDefault();
@@ -194,7 +196,7 @@ function TeacherDashboard() {
                 <p className="eyebrow">Task board</p>
                 <h2>Pending assignments</h2>
               </div>
-              <button className="quiet-button">Manage</button>
+              <button className="primary-button" onClick={() => navigate('/teacher/assignments')}>Manage</button>
             </div>
             {assignments.map((item) => (
               <div className="announcement" key={item.id}>
@@ -215,7 +217,7 @@ function TeacherDashboard() {
                 <p className="eyebrow">Class roster</p>
                 <h2>Student performance</h2>
               </div>
-              <button className="primary-button">Message class</button>
+              <button className="primary-button" onClick={() => navigate('/teacher/add-student')}>Add Student</button>
             </div>
             <div className="table-wrap">
               <table>
@@ -243,16 +245,33 @@ function TeacherDashboard() {
         );
       case "Notifications":
         return (
-          <NotificationPanel
-            title="Send updates to students"
-            description="Notify your class or entire group with a single message."
-            showSend={true}
-            sendOptions={[
-              { value: 'students', label: 'Students' },
-              { value: 'parents', label: 'Parents' },
-            ]}
-            defaultTarget="students"
-          />
+          <div>
+            <NotificationPanel
+              title="Send updates to students"
+              description="Notify your class or entire group with a single message."
+              showSend={true}
+              sendOptions={[
+                { value: 'students', label: 'Students' },
+                { value: 'parents', label: 'Parents' },
+              ]}
+              defaultTarget="students"
+            />
+            <div className="panel" style={{ marginTop: 20 }}>
+              <div className="panel-heading">
+                <div>
+                  <p className="eyebrow">Schedule Meetings</p>
+                  <h2>Send meeting requests</h2>
+                </div>
+              </div>
+              <p style={{ marginBottom: 16 }}>Send meeting requests to parents to discuss student progress.</p>
+              <button 
+                className="primary-button"
+                onClick={() => navigate('/teacher/send-meeting-request')}
+              >
+                Send Meeting Request
+              </button>
+            </div>
+          </div>
         );
       case "Profile":
         return (

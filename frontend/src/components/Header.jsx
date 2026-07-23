@@ -40,7 +40,7 @@ function Header() {
           </div>
         </div>
         <div style={{ marginLeft: 12 }}>
-          <button className="logout" onClick={handleLogout}>Logout</button>
+          <button className="header-logout" onClick={handleLogout}>Logout</button>
         </div>
       </div>
     </header>

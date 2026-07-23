@@ -77,9 +77,11 @@ const createTables = async (req, res) => {
       description TEXT,
       teacher_id INTEGER REFERENCES teachers(id),
       subject_id INTEGER REFERENCES subjects(id),
+      class_name VARCHAR(100),
       due_date DATE,
       created_at TIMESTAMP DEFAULT NOW()
     );
+    ALTER TABLE assignments ADD COLUMN IF NOT EXISTS class_name VARCHAR(100);
 
     CREATE TABLE IF NOT EXISTS submissions (
       id SERIAL PRIMARY KEY,

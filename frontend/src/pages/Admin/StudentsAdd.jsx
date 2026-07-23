@@ -40,51 +40,60 @@ function StudentsAdd() {
 
   return (
     <AdminLayout>
-      <h1>Add Student</h1>
-      <form onSubmit={handleSubmit} style={{ maxWidth: 700, display: 'grid', gap: 12 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <label>Full Name
-            <input name="full_name" value={form.full_name} onChange={handleChange} />
-          </label>
-          <label>Roll No
-            <input name="roll_no" value={form.roll_no} onChange={handleChange} />
-          </label>
+      <div className="panel">
+        <div className="panel-heading">
+          <div>
+            <div className="eyebrow">Student Registration</div>
+            <h2>Add Student</h2>
+            <p className="muted">Capture the core profile details for a new learner.</p>
+          </div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <label>Class
-            <input name="class" value={form.class} onChange={handleChange} />
+
+        <form onSubmit={handleSubmit} style={{ maxWidth: 760, display: 'grid', gap: 14, marginTop: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <label>Full Name
+              <input name="full_name" value={form.full_name} onChange={handleChange} required />
+            </label>
+            <label>Roll No
+              <input name="roll_no" value={form.roll_no} onChange={handleChange} required />
+            </label>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <label>Class
+              <input name="class" value={form.class} onChange={handleChange} />
+            </label>
+            <label>Section
+              <input name="section" value={form.section} onChange={handleChange} />
+            </label>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <label>Year
+              <input name="year" value={form.year} onChange={handleChange} />
+            </label>
+            <label>Department
+              <input name="department" value={form.department} onChange={handleChange} />
+            </label>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <label>Phone
+              <input name="phone" value={form.phone} onChange={handleChange} />
+            </label>
+            <label>Email
+              <input name="email" type="email" value={form.email} onChange={handleChange} />
+            </label>
+          </div>
+          <label>Address
+            <input name="address" value={form.address} onChange={handleChange} />
           </label>
-          <label>Section
-            <input name="section" value={form.section} onChange={handleChange} />
+          <label>Aadhaar
+            <input name="aadhaar" value={form.aadhaar} onChange={handleChange} />
           </label>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <label>Year
-            <input name="year" value={form.year} onChange={handleChange} />
-          </label>
-          <label>Department
-            <input name="department" value={form.department} onChange={handleChange} />
-          </label>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <label>Phone
-            <input name="phone" value={form.phone} onChange={handleChange} />
-          </label>
-          <label>Email
-            <input name="email" value={form.email} onChange={handleChange} />
-          </label>
-        </div>
-        <label>Address
-          <input name="address" value={form.address} onChange={handleChange} />
-        </label>
-        <label>Aadhaar
-          <input name="aadhaar" value={form.aadhaar} onChange={handleChange} />
-        </label>
-        <div style={{ display: 'flex', gap: 12 }}>
-          <button type="submit" className="primary-button">Create</button>
-          <button type="button" className="btn" onClick={() => navigate('/admin/students')}>Cancel</button>
-        </div>
-      </form>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <button type="submit" className="primary-button">Create Student</button>
+            <button type="button" className="quiet-button" onClick={() => navigate('/admin/students')}>Cancel</button>
+          </div>
+        </form>
+      </div>
     </AdminLayout>
   );
 }

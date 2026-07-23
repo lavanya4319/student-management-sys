@@ -23,12 +23,27 @@ const seedDemoUsers = async () => {
     ];
 
     for (const user of demoUsers) {
-      const existing = await pool.query("SELECT id FROM users WHERE LOWER(email) = LOWER($1)", [user.email]);
+      const existing = await pool.query("SELECT id, password FROM users WHERE LOWER(email) = LOWER($1)", [user.email]);
+
       if (existing.rows.length === 0) {
         const hashedPassword = await bcrypt.hash(user.password, 10);
         await pool.query(
           "INSERT INTO users(full_name, email, password, role) VALUES($1, $2, $3, $4)",
           [user.full_name, user.email, hashedPassword, user.role]
+        );
+        continue;
+      }
+
+      const currentUser = existing.rows[0];
+      const isCurrentPasswordValid = currentUser.password
+        ? await bcrypt.compare(user.password, currentUser.password)
+        : false;
+
+      if (!isCurrentPasswordValid) {
+        const hashedPassword = await bcrypt.hash(user.password, 10);
+        await pool.query(
+          "UPDATE users SET full_name = $1, password = $2, role = $3 WHERE id = $4",
+          [user.full_name, hashedPassword, user.role, currentUser.id]
         );
       }
     }

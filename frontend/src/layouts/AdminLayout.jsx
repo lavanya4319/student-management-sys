@@ -17,7 +17,7 @@ function AdminLayout({ children }) {
             </div>
           </div>
 
-          <div className="table-wrap">{children}</div>
+          <div className="page-stack">{children}</div>
         </div>
       </div>
     </div>

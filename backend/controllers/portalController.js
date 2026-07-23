@@ -88,7 +88,7 @@ const searchStudentByRoll = async (req, res) => {
       `SELECT s.*, u.full_name AS user_full_name, u.email AS user_email
        FROM students s
        LEFT JOIN users u ON s.user_id = u.id
-       WHERE s.roll_number = $1 OR s.roll_no = $1`,
+       WHERE s.roll_number = $1 OR s.roll_no = $1 OR s.roll_number ILIKE $1 OR s.roll_no ILIKE $1`,
       [rollNumber]
     );
 
@@ -97,6 +97,39 @@ const searchStudentByRoll = async (req, res) => {
     }
 
     const student = result.rows[0];
+
+    if (req.user.role === 'parent') {
+      const parentCheck = await pool.query(
+        `SELECT 1 FROM student_parent sp
+         JOIN parents p ON sp.parent_id = p.id
+         WHERE p.user_id = $1 AND sp.student_id = $2`,
+        [req.user.id, student.id]
+      );
+      if (parentCheck.rows.length === 0) {
+        return res.status(403).json({ success: false, message: 'You can only search your own children' });
+      }
+    }
+
+    const marksResult = await pool.query(
+      `SELECT m.id, m.score, m.max_score, m.term, s.name AS subject_name, m.created_at
+       FROM marks m
+       LEFT JOIN subjects s ON m.subject_id = s.id
+       WHERE m.student_id = $1
+       ORDER BY m.created_at DESC`,
+      [student.id]
+    );
+
+    const attendanceResult = await pool.query(
+      `SELECT a.id, a.date, a.status, u.full_name AS teacher_name
+       FROM attendance a
+       LEFT JOIN teachers t ON a.teacher_id = t.id
+       LEFT JOIN users u ON t.user_id = u.id
+       WHERE a.student_id = $1
+       ORDER BY a.date DESC
+       LIMIT 20`,
+      [student.id]
+    );
+
     res.json({
       success: true,
       student: {
@@ -109,6 +142,8 @@ const searchStudentByRoll = async (req, res) => {
         year: student.year,
         phone: student.phone,
       },
+      marks: marksResult.rows,
+      attendance: attendanceResult.rows,
     });
   } catch (err) {
     console.error('Search student error:', err);

@@ -52,18 +52,21 @@ function Attendance() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginTop: 22 }}>
           <div className="panel">
             <div className="panel-heading"><h2>Attendance by Department</h2></div>
-            <div style={{ padding: 12 }}>
+            <div className="attendance-by-department">
               {loading ? <div>Loading...</div> : (
                 Object.keys(summary.byDepartment || {}).length === 0 ? <div>No data</div> : (
-                  Object.entries(summary.byDepartment).map(([dept, cnt]) => (
-                    <div key={dept} style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-                      <div style={{ width: 160 }}>{dept}</div>
-                      <div style={{ flex: 1, height: 12, background: '#f1f5f3', borderRadius: 6 }}>
-                        <div style={{ width: `${Math.round((cnt/(summary.studentsPresent||1))*100)}%`, height: 12, background: '#47a86f', borderRadius: 6 }} />
+                  Object.entries(summary.byDepartment).map(([dept, cnt]) => {
+                    const percent = summary.studentsPresent ? Math.round((cnt / summary.studentsPresent) * 100) : 0;
+                    return (
+                      <div key={dept} className="department-row">
+                        <div className="department-label">{dept}</div>
+                        <div className="department-track">
+                          <div className="department-fill" style={{ width: `${percent}%` }} />
+                        </div>
+                        <div className="department-value">{cnt}</div>
                       </div>
-                      <div style={{ width: 40, textAlign: 'right' }}>{cnt}</div>
-                    </div>
-                  ))
+                    );
+                  })
                 )
               )}
             </div>
@@ -71,23 +74,30 @@ function Attendance() {
 
           <div className="panel">
             <div className="panel-heading"><h2>Staff Present vs Absent</h2></div>
-            <div style={{ padding: 18 }}>
+            <div className="staff-attendance-panel">
               {loading ? <div>Loading...</div> : (
-                <div>
-                  <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ height: 16, background: '#fdecec', borderRadius: 10 }}>
-                        <div style={{ width: `${Math.round((summary.teachersPresent/(summary.totalTeachers||1))*100)}%`, height: 16, background: '#4f8ef7', borderRadius: 10 }} />
-                      </div>
-                      <div style={{ fontSize: 13, marginTop: 8 }}>Present: {summary.teachersPresent}</div>
-                      <div style={{ fontSize: 13, marginTop: 6 }}>Absent: {summary.teachersAbsent}</div>
+                <>
+                  <div className="staff-bar-header">
+                    <div>
+                      <span className="staff-label">Present</span>
+                      <strong>{summary.teachersPresent}</strong>
                     </div>
-                    <div style={{ width: 120, textAlign: 'center' }}>
-                      <div style={{ fontSize: 20, fontWeight: 700 }}>{summary.totalTeachers}</div>
+                    <div>
+                      <span className="staff-label">Absent</span>
+                      <strong>{summary.teachersAbsent}</strong>
+                    </div>
+                  </div>
+                  <div className="staff-bar-track">
+                    <div className="staff-bar-fill present" style={{ width: `${Math.round((summary.teachersPresent / (summary.totalTeachers || 1)) * 100)}%` }} />
+                    <div className="staff-bar-fill absent" style={{ width: `${Math.round((summary.teachersAbsent / (summary.totalTeachers || 1)) * 100)}%` }} />
+                  </div>
+                  <div className="staff-bar-footer">
+                    <div>
+                      <div className="staff-total">{summary.totalTeachers}</div>
                       <div className="muted">Total staff</div>
                     </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
           </div>

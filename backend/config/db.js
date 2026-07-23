@@ -1,4 +1,8 @@
+const path = require("path");
 const { Pool } = require("pg");
+const dotenv = require("dotenv");
+
+dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
 const pool = new Pool({
   user: process.env.DB_USER,

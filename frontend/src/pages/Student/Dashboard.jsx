@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import StudentLayout from "../../layouts/StudentLayout";
-import NotificationPanel from "../../components/NotificationPanel";
 import portalApi from "../../services/portalApi";
 
 function StudentDashboard() {
@@ -9,47 +8,51 @@ function StudentDashboard() {
   const [attendance, setAttendance] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [progress, setProgress] = useState(0);
-  const [searchRoll, setSearchRoll] = useState("");
-  const [searchResult, setSearchResult] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await portalApi.getStudentPortal();
-        const data = res.data;
-        setStudent(data.student);
-        setMarks(data.marks);
-        setAttendance(data.attendance);
-        setNotifications(data.notifications);
-        setProgress(data.progress);
-      } catch (err) {
-        console.error(err);
-        alert(err.response?.data?.message || "Unable to load student portal");
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, []);
-
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    if (!searchRoll.trim()) return;
+  const loadPortal = async () => {
     try {
-      const res = await portalApi.searchStudent(searchRoll.trim());
-      setSearchResult(res.data.student);
+      setLoading(true);
+      const res = await portalApi.getStudentPortal();
+      const data = res.data;
+      setStudent(data.student);
+      setMarks(data.marks || []);
+      setAttendance(data.attendance || []);
+      setNotifications(data.notifications || []);
+      setProgress(data.progress || 0);
+      setLastUpdated(new Date());
     } catch (err) {
       console.error(err);
-      setSearchResult(null);
-      alert(err.response?.data?.message || "Search failed");
+      alert(err.response?.data?.message || "Unable to load student portal");
+    } finally {
+      setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadPortal();
+    const interval = setInterval(loadPortal, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const presentCount = attendance.filter((item) => item.status === "present").length;
+  const absentCount = attendance.filter((item) => item.status === "absent").length;
+  const attendanceRate = attendance.length
+    ? Math.round((presentCount / attendance.length) * 100)
+    : 0;
+  const absentRate = attendance.length ? Math.round((absentCount / attendance.length) * 100) : 0;
+  const subjectCount = new Set(marks.map((mark) => mark.subject_name)).size;
+  const averageScore = marks.length
+    ? Math.round(
+        marks.reduce((sum, mark) => sum + (Number(mark.score) || 0), 0) / marks.length
+      )
+    : 0;
 
   if (loading) {
     return (
       <StudentLayout>
-        <div>Loading student portal...</div>
+        <div style={{ padding: 24, color: "#4f6258" }}>Loading student dashboard...</div>
       </StudentLayout>
     );
   }
@@ -60,82 +63,109 @@ function StudentDashboard() {
         <div className="student-metrics-row">
           <div className="student-card student-card-blue">
             <div className="student-card-icon">📅</div>
-            <strong>{attendance.length ? `${attendance.filter(a => a.status === 'present').length}` : '0'}</strong>
-            <p>Total Attendance</p>
+            <strong>{attendance.length ? presentCount : "0"}</strong>
+            <p>Present sessions</p>
           </div>
           <div className="student-card student-card-green">
-            <div className="student-card-icon">✅</div>
-            <strong>{attendance.length ? `${Math.round((attendance.filter(a => a.status === 'present').length / attendance.length) * 100)}` : '0'}%</strong>
-            <p>Percentage Present</p>
+            <div className="student-card-icon">📈</div>
+            <strong>{attendance.length ? `${attendanceRate}%` : "0%"}</strong>
+            <p>Attendance rate</p>
           </div>
           <div className="student-card student-card-yellow">
-            <div className="student-card-icon">❌</div>
-            <strong>{attendance.length ? `${Math.round((attendance.filter(a => a.status === 'absent').length / attendance.length) * 100)}` : '0'}%</strong>
-            <p>Percentage Absent</p>
+            <div className="student-card-icon">📊</div>
+            <strong>{marks.length ? `${averageScore}%` : "N/A"}</strong>
+            <p>Average score</p>
           </div>
           <div className="student-card student-card-red">
             <div className="student-card-icon">📚</div>
-            <strong>{marks.length}</strong>
-            <p>Total Subjects</p>
+            <strong>{subjectCount || "0"}</strong>
+            <p>Subjects tracked</p>
           </div>
         </div>
 
-        <div className="student-data-grid">
-          <div className="panel student-panel">
+        <div className="student-data-grid" style={{ marginTop: 18 }}>
+          <section className="panel student-panel">
             <div className="panel-heading">
-              <h2>Attendance Overview</h2>
+              <div>
+                <h2>Recent attendance</h2>
+                <p>Last 10 attendance records from your profile.</p>
+              </div>
             </div>
-            <div className="chart-card">
-              <p>Present vs Absent</p>
-            </div>
-          </div>
-
-          <div className="panel student-panel">
-            <div className="panel-heading">
-              <h2>Subject-wise Attendance</h2>
-            </div>
-            <div className="chart-card">
-              <p>Attendance by subject</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="student-dashboard-grid" style={{ marginTop: 24 }}>
-          <div className="panel student-panel">
-            <div className="panel-heading">
-              <h2>My Performance</h2>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Subject</th>
-                  <th>Score</th>
-                  <th>Max</th>
-                  <th>Term</th>
-                </tr>
-              </thead>
-              <tbody>
-                {marks.length ? (
-                  marks.map((mark) => (
-                    <tr key={mark.id}>
-                      <td>{mark.subject_name || 'Unknown'}</td>
-                      <td>{mark.score}</td>
-                      <td>{mark.max_score}</td>
-                      <td>{mark.term}</td>
-                    </tr>
-                  ))
-                ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
                   <tr>
-                    <td colSpan={4}>No marks are available yet.</td>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Teacher</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {attendance.length ? (
+                    attendance.map((item) => (
+                      <tr key={item.id}>
+                        <td>{new Date(item.date).toLocaleDateString()}</td>
+                        <td className={item.status === "present" ? "status status-done" : "status status-open"}>
+                          {item.status}
+                        </td>
+                        <td>{item.teacher_name || "Unknown"}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={3}>No attendance records available.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
-          <div className="panel student-panel" style={{ marginTop: 24 }}>
+          <section className="panel student-panel">
             <div className="panel-heading">
-              <h2>Teacher / Admin Messages</h2>
+              <div>
+                <h2>Latest performance</h2>
+                <p>Recent subject scores from your academic records.</p>
+              </div>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Subject</th>
+                    <th>Score</th>
+                    <th>Max</th>
+                    <th>Term</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {marks.length ? (
+                    marks.map((mark) => (
+                      <tr key={mark.id}>
+                        <td>{mark.subject_name || "Unknown"}</td>
+                        <td>{mark.score}</td>
+                        <td>{mark.max_score}</td>
+                        <td>{mark.term || "—"}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={4}>No result records available.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div className="student-data-grid" style={{ marginTop: 24 }}>
+          <section className="panel student-panel">
+            <div className="panel-heading">
+              <div>
+                <h2>Recent notices</h2>
+                <p>Important updates from school and your teachers.</p>
+              </div>
             </div>
             {notifications.length ? (
               notifications.map((note) => (
@@ -148,58 +178,30 @@ function StudentDashboard() {
                 </div>
               ))
             ) : (
-              <p>No messages yet.</p>
+              <p style={{ padding: 16 }}>No notifications have arrived yet.</p>
             )}
-          </div>
+          </section>
 
-          <NotificationPanel
-            title="Send Notification to Admin"
-            description="Message admin directly from the student dashboard."
-            showSend={true}
-            sendOptions={[{ value: 'admin', label: 'Admin' }]}
-            defaultTarget="admin"
-          />
-        </div>
-
-        <div className="student-dashboard-grid" style={{ marginTop: 24 }}>
-          <div className="panel student-panel">
+          <section className="panel student-panel">
             <div className="panel-heading">
-              <h2>My Profile</h2>
-            </div>
-            <div style={{ padding: 14 }}>
-              <p><strong>Name:</strong> {student?.name || 'N/A'}</p>
-              <p><strong>Roll No:</strong> {student?.roll_number || 'N/A'}</p>
-              <p><strong>Class:</strong> {student?.department || 'N/A'}</p>
-              <p><strong>Year:</strong> {student?.year || 'N/A'}</p>
-              <p><strong>Section:</strong> {student?.section || 'N/A'}</p>
-              <p><strong>Email:</strong> {student?.email || 'N/A'}</p>
-              <p><strong>Phone:</strong> {student?.phone || 'N/A'}</p>
-            </div>
-          </div>
-
-          <div className="panel student-panel" style={{ marginTop: 20 }}>
-            <div className="panel-heading">
-              <h2>Attendance Lookup</h2>
-            </div>
-            <form onSubmit={handleSearch} style={{ display: 'grid', gap: 12, padding: 14 }}>
-              <input
-                placeholder="Search roll number"
-                value={searchRoll}
-                onChange={(e) => setSearchRoll(e.target.value)}
-                style={{ padding: 10, borderRadius: 6, border: '1px solid #dfe8e3' }}
-              />
-              <button type="submit" className="primary-button">Search</button>
-            </form>
-            {searchResult && (
-              <div style={{ marginTop: 16, background: '#f9fcff', padding: 14, borderRadius: 8 }}>
-                <h3>Search Result</h3>
-                <p><strong>Name:</strong> {searchResult.name}</p>
-                <p><strong>Roll:</strong> {searchResult.roll_number}</p>
-                <p><strong>Class:</strong> {searchResult.department}</p>
-                <p><strong>Year:</strong> {searchResult.year}</p>
+              <div>
+                <h2>Student profile</h2>
+                <p>Information from your current account.</p>
               </div>
-            )}
-          </div>
+            </div>
+            <div style={{ padding: 16, display: "grid", gap: 12 }}>
+              <p><strong>Name:</strong> {student?.name || "N/A"}</p>
+              <p><strong>Roll no:</strong> {student?.roll_number || "N/A"}</p>
+              <p><strong>Class:</strong> {student?.department || "N/A"}</p>
+              <p><strong>Year:</strong> {student?.year || "N/A"}</p>
+              <p><strong>Section:</strong> {student?.section || "N/A"}</p>
+              <p><strong>Email:</strong> {student?.email || "N/A"}</p>
+              <p><strong>Phone:</strong> {student?.phone || "N/A"}</p>
+              <p style={{ marginTop: 10, color: "#5f7b79", fontSize: 13 }}>
+                Last refreshed: {lastUpdated ? lastUpdated.toLocaleTimeString() : "—"}
+              </p>
+            </div>
+          </section>
         </div>
       </div>
     </StudentLayout>

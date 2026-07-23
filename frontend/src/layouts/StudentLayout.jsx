@@ -6,6 +6,13 @@ function StudentLayout({ children }) {
   return (
     <div className="role-shell student-shell">
       <Header />
+      <div className="role-banner">
+        <div className="page-shell">
+          <div className="eyebrow">Student Portal</div>
+          <h1>Student Home</h1>
+          <p>Track attendance, marks, messages and learning progress here.</p>
+        </div>
+      </div>
       <div className="student-shell-main">
         <aside className="student-sidebar">
           <div className="student-profile-card">
@@ -25,20 +32,21 @@ function StudentLayout({ children }) {
 
             <div className="student-nav-group">
               <div className="student-nav-heading">Academic</div>
-              <NavLink onClick={() => navigate('/student/dashboard')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/dashboard">View Attendance</NavLink>
-              <NavLink onClick={() => navigate('/student/dashboard')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/dashboard">View Results</NavLink>
+              <NavLink onClick={() => navigate('/student/attendance')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/attendance">View Attendance</NavLink>
+              <NavLink onClick={() => navigate('/student/assignments')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/assignments">View Assignments</NavLink>
+              <NavLink onClick={() => navigate('/student/results')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/results">View Results</NavLink>
             </div>
 
             <div className="student-nav-group">
               <div className="student-nav-heading">Library & Resources</div>
-              <NavLink onClick={() => navigate('/student/dashboard')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/dashboard">Library Books</NavLink>
+              <NavLink onClick={() => navigate('/student/library')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/library">Library Books</NavLink>
             </div>
 
             <div className="student-nav-group">
               <div className="student-nav-heading">Communication</div>
-              <NavLink onClick={() => navigate('/student/dashboard')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/dashboard">Notifications</NavLink>
-              <NavLink onClick={() => navigate('/student/dashboard')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/dashboard">Apply for Leave</NavLink>
-              <NavLink onClick={() => navigate('/student/dashboard')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/dashboard">Feedback</NavLink>
+              <NavLink onClick={() => navigate('/student/notifications')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/notifications">Notifications</NavLink>
+              <NavLink onClick={() => navigate('/student/leave')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/leave">Apply for Leave</NavLink>
+              <NavLink onClick={() => navigate('/student/feedback')} className={({isActive}) => isActive ? 'student-nav-item active' : 'student-nav-item'} to="/student/feedback">Feedback</NavLink>
             </div>
           </nav>
         </aside>

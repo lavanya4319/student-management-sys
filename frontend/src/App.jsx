@@ -19,8 +19,21 @@ import NotFound from "./pages/NotFound";
 
 // Role Dashboards
 import TeacherDashboard from "./pages/Teacher/Dashboard";
+import TeacherAssignments from "./pages/Teacher/Assignments";
+import TeachersAddStudent from "./pages/Teacher/TeachersAddStudent";
+import TeacherSendMeetingRequest from "./pages/Teacher/SendMeetingRequest";
 import StudentDashboard from "./pages/Student/Dashboard";
+import StudentAssignments from "./pages/Student/Assignments";
+import StudentProfile from "./pages/Student/Profile";
+import StudentAttendance from "./pages/Student/Attendance";
+import StudentResults from "./pages/Student/Results";
+import StudentLibrary from "./pages/Student/Library";
+import StudentNotifications from "./pages/Student/Notifications";
+import StudentLeave from "./pages/Student/Leave";
+import StudentFeedback from "./pages/Student/Feedback";
 import ParentDashboard from "./pages/Parent/Dashboard";
+import ParentMeetingRequests from "./pages/Parent/MeetingRequests";
+import ParentStudents from "./pages/Parent/Students";
 import HomeRedirect from "./components/HomeRedirect";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -49,8 +62,21 @@ function App() {
 
         {/* Role Dashboards */}
         <Route path="/teacher/dashboard" element={<ProtectedRoute roles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
+        <Route path="/teacher/assignments" element={<ProtectedRoute roles={["teacher"]}><TeacherAssignments /></ProtectedRoute>} />
+        <Route path="/teacher/add-student" element={<ProtectedRoute roles={["teacher"]}><TeachersAddStudent /></ProtectedRoute>} />
+        <Route path="/teacher/send-meeting-request" element={<ProtectedRoute roles={["teacher"]}><TeacherSendMeetingRequest /></ProtectedRoute>} />
         <Route path="/student/dashboard" element={<ProtectedRoute roles={["student"]}><StudentDashboard /></ProtectedRoute>} />
+        <Route path="/student/assignments" element={<ProtectedRoute roles={["student"]}><StudentAssignments /></ProtectedRoute>} />
+        <Route path="/student/profile" element={<ProtectedRoute roles={["student"]}><StudentProfile /></ProtectedRoute>} />
+        <Route path="/student/attendance" element={<ProtectedRoute roles={["student"]}><StudentAttendance /></ProtectedRoute>} />
+        <Route path="/student/results" element={<ProtectedRoute roles={["student"]}><StudentResults /></ProtectedRoute>} />
+        <Route path="/student/library" element={<ProtectedRoute roles={["student"]}><StudentLibrary /></ProtectedRoute>} />
+        <Route path="/student/notifications" element={<ProtectedRoute roles={["student"]}><StudentNotifications /></ProtectedRoute>} />
+        <Route path="/student/leave" element={<ProtectedRoute roles={["student"]}><StudentLeave /></ProtectedRoute>} />
+        <Route path="/student/feedback" element={<ProtectedRoute roles={["student"]}><StudentFeedback /></ProtectedRoute>} />
         <Route path="/parent/dashboard" element={<ProtectedRoute roles={["parent"]}><ParentDashboard /></ProtectedRoute>} />
+        <Route path="/parent/students" element={<ProtectedRoute roles={["parent"]}><ParentStudents /></ProtectedRoute>} />
+        <Route path="/parent/meeting-requests" element={<ProtectedRoute roles={["parent"]}><ParentMeetingRequests /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

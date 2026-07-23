@@ -5,13 +5,13 @@ function TeacherLayout({ children }) {
     <div className="role-shell teacher-shell">
       <Header />
       <div className="role-banner">
-        <div>
+        <div className="page-shell">
           <div className="eyebrow">Teacher Portal</div>
           <h1>Teacher Home</h1>
           <p>Manage your classes, assignments and attendance.</p>
         </div>
       </div>
-      <div className="simple-content" style={{ padding: 20 }}>
+      <div className="simple-content">
         {children}
       </div>
     </div>
