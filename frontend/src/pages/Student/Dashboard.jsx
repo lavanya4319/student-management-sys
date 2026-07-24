@@ -9,6 +9,8 @@ function StudentDashboard() {
     attendance,
     notifications,
     rewards,
+    fees,
+    results,
     progress,
     loading,
     error,
@@ -17,22 +19,24 @@ function StudentDashboard() {
   } = useStudentPortal();
 
   const presentCount = attendance.filter((item) => item.status === "present").length;
-  const absentCount = attendance.filter((item) => item.status === "absent").length;
   const attendanceRate = attendance.length
     ? Math.round((presentCount / attendance.length) * 100)
     : 0;
-  const absentRate = attendance.length ? Math.round((absentCount / attendance.length) * 100) : 0;
   const subjectCount = new Set(marks.map((mark) => mark.subject_name)).size;
   const averageScore = marks.length
-    ? Math.round(
-        marks.reduce((sum, mark) => sum + (Number(mark.score) || 0), 0) / marks.length
-      )
+    ? Math.round(marks.reduce((sum, mark) => sum + (Number(mark.score) || 0), 0) / marks.length)
     : 0;
+  const pendingFees = fees.filter((fee) => fee.status !== "paid").length;
+  const outstandingAmount = fees
+    .filter((fee) => fee.status !== "paid")
+    .reduce((sum, fee) => sum + Number(fee.amount || 0), 0);
+  const latestResult = results[0];
+  const latestNotification = notifications[0];
 
   if (loading) {
     return (
       <StudentLayout>
-        <div style={{ padding: 24, color: "#4f6258" }}>Loading student dashboard...</div>
+        <div className="dashboard-loading">Loading your live dashboard…</div>
       </StudentLayout>
     );
   }
@@ -40,163 +44,244 @@ function StudentDashboard() {
   if (error) {
     return (
       <StudentLayout>
-        <div style={{ padding: 24, color: "#d32f2f" }}>
-          {error}
-          <div>
-            <button onClick={refreshPortal} className="primary-button" style={{ marginTop: 16 }}>
-              Retry
-            </button>
-          </div>
+        <div className="dashboard-loading dashboard-error">
+          <p>{error}</p>
+          <button onClick={refreshPortal} className="primary-button">
+            Retry
+          </button>
         </div>
       </StudentLayout>
     );
   }
 
+  const studentName = student?.name?.split(" ")[0] || "Student";
+
   return (
     <StudentLayout>
-      <div className="student-dashboard-grid">
-        <div className="student-metrics-row">
-          <div className="student-card student-card-blue">
-            <div className="student-card-icon">📅</div>
-            <strong>{attendance.length ? presentCount : "0"}</strong>
-            <p>Present sessions</p>
+      <div className="dashboard-panel">
+        <div className="dashboard-panel-heading">
+          <div>
+            <p className="eyebrow">Student summary</p>
+            <h2>Welcome back, {studentName}</h2>
+            <p className="muted">
+              This dashboard gives you a clear view of attendance, scores, fees, and recent updates.
+            </p>
           </div>
-          <div className="student-card student-card-green">
-            <div className="student-card-icon">📈</div>
-            <strong>{attendance.length ? `${attendanceRate}%` : "0%"}</strong>
-            <p>Attendance rate</p>
+          <div>
+            <small className="muted">Updated {lastUpdated ? lastUpdated.toLocaleTimeString() : "just now"}</small>
           </div>
-          <div className="student-card student-card-yellow">
-            <div className="student-card-icon">📊</div>
+        </div>
+
+        <div className="metric-grid">
+          <div className="metric-card">
+            <div className="metric-top">
+              <div className="metric-mark mark-teal">A</div>
+              <div className="metric-title">Attendance rate</div>
+            </div>
+            <strong>{attendanceRate}%</strong>
+            <small className="muted">Based on recent attendance</small>
+          </div>
+          <div className="metric-card">
+            <div className="metric-top">
+              <div className="metric-mark mark-blue">S</div>
+              <div className="metric-title">Average score</div>
+            </div>
             <strong>{marks.length ? `${averageScore}%` : "N/A"}</strong>
-            <p>Average score</p>
+            <small className="muted">Across tracked subjects</small>
           </div>
-          <div className="student-card student-card-red">
-            <div className="student-card-icon">📚</div>
-            <strong>{subjectCount || "0"}</strong>
-            <p>Subjects tracked</p>
+          <div className="metric-card">
+            <div className="metric-top">
+              <div className="metric-mark mark-plum">#</div>
+              <div className="metric-title">Subjects tracked</div>
+            </div>
+            <strong>{subjectCount || 0}</strong>
+            <small className="muted">Active class subjects</small>
+          </div>
+          <div className="metric-card">
+            <div className="metric-top">
+              <div className="metric-mark mark-orange">₹</div>
+              <div className="metric-title">Pending fees</div>
+            </div>
+            <strong>{pendingFees}</strong>
+            <small className="muted">Unpaid invoices</small>
           </div>
         </div>
+      </div>
 
-        <div className="student-data-grid" style={{ marginTop: 18 }}>
-          <section className="panel student-panel">
-            <div className="panel-heading">
-              <div>
-                <h2>Recent attendance</h2>
-                <p>Last 10 attendance records from your profile.</p>
-              </div>
+      <div className="dashboard-grid-2">
+        <section className="dashboard-panel">
+          <div className="dashboard-panel-heading">
+            <div>
+              <p className="eyebrow">Attendance</p>
+              <h2>Recent records</h2>
             </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Teacher</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {attendance.length ? (
-                    attendance.map((item) => (
-                      <tr key={item.id}>
-                        <td>{new Date(item.date).toLocaleDateString()}</td>
-                        <td className={item.status === "present" ? "status status-done" : "status status-open"}>
-                          {item.status}
-                        </td>
-                        <td>{item.teacher_name || "Unknown"}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={3}>No attendance records available.</td>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Teacher</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attendance.length ? (
+                  attendance.map((item) => (
+                    <tr key={item.id}>
+                      <td>{new Date(item.date).toLocaleDateString()}</td>
+                      <td className={item.status === "present" ? "status status-done" : "status status-open"}>
+                        {item.status}
+                      </td>
+                      <td>{item.teacher_name || "Unknown"}</td>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="panel student-panel">
-            <div className="panel-heading">
-              <div>
-                <h2>Latest performance</h2>
-                <p>Recent subject scores from your academic records.</p>
-              </div>
-            </div>
-            <div className="table-wrap">
-              <table>
-                <thead>
+                  ))
+                ) : (
                   <tr>
-                    <th>Subject</th>
-                    <th>Score</th>
-                    <th>Max</th>
-                    <th>Term</th>
+                    <td colSpan={3}>No attendance records available.</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {marks.length ? (
-                    marks.map((mark) => (
-                      <tr key={mark.id}>
-                        <td>{mark.subject_name || "Unknown"}</td>
-                        <td>{mark.score}</td>
-                        <td>{mark.max_score}</td>
-                        <td>{mark.term || "—"}</td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={4}>No result records available.</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-        <div className="student-data-grid" style={{ marginTop: 24 }}>
-          <section className="panel student-panel">
-            <div className="panel-heading">
+        <section className="dashboard-panel">
+          <div className="dashboard-panel-heading">
+            <div>
+              <p className="eyebrow">Status summary</p>
+              <h2>Finance & updates</h2>
+            </div>
+          </div>
+          <div className="dashboard-summary-list">
+            <div className="dashboard-summary-item">
               <div>
-                <h2>Rewards</h2>
-                <p>Achievements and recognition earned from your academic progress.</p>
+                <strong>Pending fees</strong>
+                <span>{pendingFees} invoices due</span>
+              </div>
+              <strong>₹{outstandingAmount.toFixed(2)}</strong>
+            </div>
+            <div className="dashboard-summary-item">
+              <div>
+                <strong>Latest result</strong>
+                <span>{latestResult?.exam_name || "No result yet"}</span>
+              </div>
+              <strong>{latestResult ? `${latestResult.marks}/${latestResult.max_marks}` : "—"}</strong>
+            </div>
+            <div className="dashboard-summary-item">
+              <div>
+                <strong>Latest notification</strong>
+                <span>{latestNotification?.title || "No updates yet"}</span>
+              </div>
+              <strong>{latestNotification ? "New" : "—"}</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="dashboard-grid-2">
+        <section className="dashboard-panel">
+          <div className="dashboard-panel-heading">
+            <div>
+              <p className="eyebrow">Performance</p>
+              <h2>Latest grades</h2>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>Score</th>
+                  <th>Max</th>
+                  <th>Term</th>
+                </tr>
+              </thead>
+              <tbody>
+                {marks.length ? (
+                  marks.map((mark) => (
+                    <tr key={mark.id}>
+                      <td>{mark.subject_name || "Unknown"}</td>
+                      <td>{mark.score}</td>
+                      <td>{mark.max_score}</td>
+                      <td>{mark.term || "—"}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={4}>No result records available.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="dashboard-panel">
+          <div className="dashboard-panel-heading">
+            <div>
+              <p className="eyebrow">Profile</p>
+              <h2>Student overview</h2>
+            </div>
+          </div>
+          <div className="dashboard-summary-list">
+            <div className="dashboard-summary-item">
+              <div>
+                <strong>Name</strong>
+                <span>{student?.name || "N/A"}</span>
               </div>
             </div>
-            <div style={{ padding: 16, display: 'grid', gap: 12 }}>
-              {rewards.length ? (
-                rewards.map((reward, index) => (
-                  <div key={index} style={{ border: '1px solid #d1e7dd', padding: 14, borderRadius: 10, backgroundColor: '#eff9f4' }}>
+            <div className="dashboard-summary-item">
+              <div>
+                <strong>Roll no</strong>
+                <span>{student?.roll_number || "N/A"}</span>
+              </div>
+            </div>
+            <div className="dashboard-summary-item">
+              <div>
+                <strong>Class</strong>
+                <span>{student?.department || "N/A"}</span>
+              </div>
+            </div>
+            <div className="dashboard-summary-item">
+              <div>
+                <strong>Section</strong>
+                <span>{student?.section || "N/A"}</span>
+              </div>
+            </div>
+            <div className="dashboard-summary-item">
+              <div>
+                <strong>Last refreshed</strong>
+                <span>{lastUpdated ? lastUpdated.toLocaleTimeString() : "—"}</span>
+              </div>
+            </div>
+          </div>
+          <div className="dashboard-panel-heading" style={{ marginTop: 24 }}>
+            <div>
+              <h3>Rewards</h3>
+              <p className="muted">Recent achievements and motivation updates.</p>
+            </div>
+          </div>
+          <div className="dashboard-summary-list">
+            {rewards.length ? (
+              rewards.map((reward, index) => (
+                <div key={index} className="dashboard-summary-item">
+                  <div>
                     <strong>{reward.title}</strong>
-                    <p style={{ margin: '8px 0 0' }}>{reward.description}</p>
+                    <span>{reward.description}</span>
                   </div>
-                ))
-              ) : (
-                <p>No rewards available yet. Keep learning to earn rewards.</p>
-              )}
-            </div>
-          </section>
-
-          <section className="panel student-panel">
-            <div className="panel-heading">
-              <div>
-                <h2>Student profile</h2>
-                <p>Information from your current account.</p>
+                </div>
+              ))
+            ) : (
+              <div className="dashboard-summary-item">
+                <div>
+                  <strong>No rewards yet</strong>
+                  <span>Keep progressing to earn recognitions.</span>
+                </div>
               </div>
-            </div>
-            <div style={{ padding: 16, display: "grid", gap: 12 }}>
-              <p><strong>Name:</strong> {student?.name || "N/A"}</p>
-              <p><strong>Roll no:</strong> {student?.roll_number || "N/A"}</p>
-              <p><strong>Class:</strong> {student?.department || "N/A"}</p>
-              <p><strong>Year:</strong> {student?.year || "N/A"}</p>
-              <p><strong>Section:</strong> {student?.section || "N/A"}</p>
-              <p><strong>Email:</strong> {student?.email || "N/A"}</p>
-              <p><strong>Phone:</strong> {student?.phone || "N/A"}</p>
-              <p style={{ marginTop: 10, color: "#5f7b79", fontSize: 13 }}>
-                Last refreshed: {lastUpdated ? lastUpdated.toLocaleTimeString() : "—"}
-              </p>
-            </div>
-          </section>
-        </div>
+            )}
+          </div>
+        </section>
       </div>
     </StudentLayout>
   );

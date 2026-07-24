@@ -69,7 +69,7 @@ function TeacherAssignments() {
 
   return (
     <TeacherLayout>
-      <div className="panel">
+      <div className="panel assignment-panel">
         <div className="panel-heading">
           <div>
             <p className="eyebrow">Assignment Management</p>
@@ -77,7 +77,7 @@ function TeacherAssignments() {
             <p className="muted">Create and manage assignments for your students.</p>
           </div>
           <button 
-            className="primary-button" 
+            className="primary-button assignment-main-button" 
             onClick={() => setShowForm(!showForm)}
           >
             {showForm ? "Cancel" : "Create Assignment"}
@@ -85,20 +85,14 @@ function TeacherAssignments() {
         </div>
 
         {error && (
-          <div style={{ 
-            color: '#d32f2f', 
-            padding: '12px', 
-            backgroundColor: '#ffebee', 
-            borderRadius: '4px', 
-            marginBottom: '16px' 
-          }}>
+          <div className="form-error">
             {error}
           </div>
         )}
 
         {showForm && (
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 14, marginBottom: 20 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <form onSubmit={handleSubmit} className="assignment-form">
+            <div className="assignment-form-row">
               <label>
                 Title
                 <input 
@@ -119,7 +113,7 @@ function TeacherAssignments() {
               </label>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="assignment-form-row">
               <label>
                 Class
                 <input 
@@ -140,18 +134,20 @@ function TeacherAssignments() {
               </label>
             </div>
 
-            <label>
-              Description
-              <textarea 
-                value={form.description}
-                onChange={handleInputChange('description')}
-                placeholder="Enter assignment description"
-                rows={4}
-                required
-              />
-            </label>
+            <div className="assignment-form-row full">
+              <label>
+                Description
+                <textarea 
+                  value={form.description}
+                  onChange={handleInputChange('description')}
+                  placeholder="Enter assignment description"
+                  rows={4}
+                  required
+                />
+              </label>
+            </div>
 
-            <div style={{ display: 'flex', gap: 12 }}>
+            <div className="assignment-form-actions">
               <button type="submit" className="primary-button" disabled={saving}>
                 {saving ? "Creating..." : "Create Assignment"}
               </button>
@@ -167,7 +163,7 @@ function TeacherAssignments() {
         )}
       </div>
 
-      <div className="panel full-panel" style={{ marginTop: 20 }}>
+      <div className="panel full-panel assignment-table-panel">
         <div className="panel-heading">
           <div>
             <p className="eyebrow">All Assignments</p>

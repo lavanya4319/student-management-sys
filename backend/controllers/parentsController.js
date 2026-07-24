@@ -20,6 +20,70 @@ const getParents = async (req, res) => {
   }
 };
 
+const getParentDashboard = async (req, res) => {
+  try {
+    const parentRes = await pool.query('SELECT id FROM parents WHERE user_id = $1', [req.user.id]);
+    if (parentRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Parent profile not found' });
+    }
+
+    const parentId = parentRes.rows[0].id;
+    const childrenRes = await pool.query(
+      `SELECT s.id, s.roll_number, s.roll_no, s.section, s.department, s.year, u.full_name AS name
+       FROM student_parent sp
+       JOIN students s ON sp.student_id = s.id
+       LEFT JOIN users u ON s.user_id = u.id
+       WHERE sp.parent_id = $1`,
+      [parentId]
+    );
+
+    const children = childrenRes.rows || [];
+    const childIds = children.map((child) => child.id);
+
+    const meetingRes = await pool.query(
+      `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status = 'pending')::int AS pending
+       FROM meeting_requests
+       WHERE parent_id = $1`,
+      [parentId]
+    );
+
+    const notificationRes = await pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM notifications
+       WHERE target_role = 'parent' OR target_user = $1`,
+      [req.user.id]
+    );
+
+    let attendanceRate = 0;
+    if (childIds.length > 0) {
+      const attendanceRes = await pool.query(
+        `SELECT COUNT(*) FILTER (WHERE status = 'present')::int AS present, COUNT(*)::int AS total
+         FROM attendance
+         WHERE student_id = ANY($1::int[])`,
+        [childIds]
+      );
+      const present = attendanceRes.rows[0]?.present || 0;
+      const total = attendanceRes.rows[0]?.total || 0;
+      attendanceRate = total ? Math.round((present / total) * 100) : 0;
+    }
+
+    res.json({
+      success: true,
+      childrenCount: children.length,
+      children,
+      meetingRequests: {
+        total: meetingRes.rows[0]?.total || 0,
+        pending: meetingRes.rows[0]?.pending || 0,
+      },
+      notificationsCount: notificationRes.rows[0]?.total || 0,
+      attendanceRate,
+    });
+  } catch (err) {
+    console.error('getParentDashboard error', err);
+    res.status(500).json({ success: false, message: 'Server error', detail: err.message });
+  }
+};
+
 // create parent, create linked user and link to student(s) by roll_no or roll_number
 const createParent = async (req, res) => {
   const { full_name, email, phone, address, aadhaar, children } = req.body;
@@ -294,4 +358,4 @@ const updateMeetingRequestStatus = async (req, res) => {
   }
 };
 
-module.exports = { getParents, createParent, createMeetingRequest, getMeetingRequests, getTeacherMeetingRequests, updateMeetingRequestStatus };
+module.exports = { getParents, createParent, getParentDashboard, createMeetingRequest, getMeetingRequests, getTeacherMeetingRequests, updateMeetingRequestStatus };

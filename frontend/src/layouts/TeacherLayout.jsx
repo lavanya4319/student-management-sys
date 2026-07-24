@@ -1,20 +1,16 @@
-import Header from "../components/Header";
+import RoleLayout from "./RoleLayout";
+import TeacherSidebar from "../components/TeacherSidebar";
 
 function TeacherLayout({ children }) {
   return (
-    <div className="role-shell teacher-shell">
-      <Header />
-      <div className="role-banner">
-        <div className="page-shell">
-          <div className="eyebrow">Teacher Portal</div>
-          <h1>Teacher Home</h1>
-          <p>Manage your classes, assignments and attendance.</p>
-        </div>
-      </div>
-      <div className="simple-content">
-        {children}
-      </div>
-    </div>
+    <RoleLayout
+      role="Teacher"
+      title="Teacher dashboard"
+      description="Manage your classes, assignments, attendance and student summaries."
+      sidebar={<TeacherSidebar />}
+    >
+      {children}
+    </RoleLayout>
   );
 }
 

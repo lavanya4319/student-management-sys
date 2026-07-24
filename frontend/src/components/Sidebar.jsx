@@ -43,7 +43,6 @@ function Sidebar() {
 
       <div className="sidebar-group">
         <div className="sidebar-heading">Reports & Analytics</div>
-        <NavLink onClick={() => navigate('/admin/notifications')} className={({isActive}) => isActive ? 'nav-item active' : 'nav-item'} to="/admin/notifications"><span className="nav-icon">🔔</span>Notifications</NavLink>
         <NavLink onClick={() => navigate('/admin/placements')} className={({isActive}) => isActive ? 'nav-item active' : 'nav-item'} to="/admin/placements"><span className="nav-icon">💼</span>Placements</NavLink>
       </div>
 

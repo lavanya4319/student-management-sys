@@ -9,6 +9,20 @@ function StudentAssignments() {
   const [error, setError] = useState("");
   const [filterSubject, setFilterSubject] = useState("");
   const [filterClass, setFilterClass] = useState("");
+  const [activeSection, setActiveSection] = useState("assignment-filters");
+  const [currentPage, setCurrentPage] = useState(1);
+  const assignmentsPerPage = 12;
+
+  const handleSectionNavClick = (event, sectionId) => {
+    event.preventDefault();
+    setActiveSection(sectionId);
+    const section = document.getElementById(sectionId);
+    if (section) {
+      const offset = 120;
+      const top = section.getBoundingClientRect().top + window.pageYOffset - offset;
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+  };
 
   const loadAssignments = async () => {
     setLoading(true);
@@ -45,6 +59,10 @@ function StudentAssignments() {
     setFilteredAssignments(filtered);
   }, [filterSubject, filterClass, assignments]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterSubject, filterClass]);
+
   const getDaysUntilDue = (dueDate) => {
     const due = new Date(dueDate);
     const today = new Date();
@@ -67,10 +85,48 @@ function StudentAssignments() {
 
   const subjects = [...new Set(assignments.map(a => a.subject))];
   const classes = [...new Set(assignments.map(a => a.class_name))];
+  const totalPages = Math.max(1, Math.ceil(filteredAssignments.length / assignmentsPerPage));
+  const startIndex = (currentPage - 1) * assignmentsPerPage;
+  const endIndex = currentPage * assignmentsPerPage;
+  const currentAssignments = filteredAssignments.slice(startIndex, endIndex);
+  const pageStart = filteredAssignments.length === 0 ? 0 : startIndex + 1;
+  const pageEnd = Math.min(filteredAssignments.length, endIndex);
 
   return (
     <StudentLayout>
-      <div className="panel">
+      <div className="page-intro">
+        <div>
+          <div className="eyebrow">Student dashboard</div>
+          <h1>My assignments</h1>
+          <p className="intro-copy">Browse your assignments, filter by subject or class, and stay aligned with your study plan.</p>
+        </div>
+      </div>
+
+      <div className="section-nav">
+        <button
+          type="button"
+          className={`quiet-button section-nav-item ${activeSection === "assignment-filters" ? "active" : ""}`}
+          onClick={(event) => handleSectionNavClick(event, "assignment-filters")}
+        >
+          Filters
+        </button>
+        <button
+          type="button"
+          className={`quiet-button section-nav-item ${activeSection === "assignment-list" ? "active" : ""}`}
+          onClick={(event) => handleSectionNavClick(event, "assignment-list")}
+        >
+          Assignment list
+        </button>
+        <button
+          type="button"
+          className={`quiet-button section-nav-item ${activeSection === "assignment-tips" ? "active" : ""}`}
+          onClick={(event) => handleSectionNavClick(event, "assignment-tips")}
+        >
+          Tips
+        </button>
+      </div>
+
+      <div id="assignment-filters" className="panel">
         <div className="panel-heading">
           <div>
             <p className="eyebrow">My Assignments</p>
@@ -91,12 +147,7 @@ function StudentAssignments() {
           </div>
         )}
 
-        <div style={{ 
-          display: 'grid', 
-          gridTemplateColumns: '1fr 1fr', 
-          gap: 12, 
-          marginBottom: 20 
-        }}>
+        <div className="assignments-filter-grid">
           <label>
             Filter by Subject
             <select value={filterSubject} onChange={(e) => setFilterSubject(e.target.value)}>
@@ -118,7 +169,7 @@ function StudentAssignments() {
         </div>
       </div>
 
-      <div className="panel full-panel" style={{ marginTop: 20 }}>
+      <div id="assignment-list" className="panel full-panel" style={{ marginTop: 20 }}>
         <div className="panel-heading">
           <div>
             <p className="eyebrow">Assignment List</p>
@@ -135,58 +186,82 @@ function StudentAssignments() {
             No assignments found.
           </div>
         ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Subject</th>
-                  <th>Class</th>
-                  <th>Due Date</th>
-                  <th>Status</th>
-                  <th>Days Left</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredAssignments.map((assignment) => {
-                  const daysLeft = getDaysUntilDue(assignment.due_date);
-                  return (
-                    <tr key={assignment.id}>
-                      <td>
-                        <strong>{assignment.title}</strong>
-                        <br />
-                        <small style={{ color: '#999' }}>
-                          {assignment.description?.substring(0, 50)}
-                          {assignment.description?.length > 50 ? '...' : ''}
-                        </small>
-                      </td>
-                      <td>{assignment.subject}</td>
-                      <td>{assignment.class_name}</td>
-                      <td>
-                        {assignment.due_date 
-                          ? new Date(assignment.due_date).toLocaleDateString() 
-                          : 'N/A'
-                        }
-                      </td>
-                      <td>{getStatusBadge(assignment.due_date)}</td>
-                      <td>
-                        <strong>
-                          {daysLeft < 0 
-                            ? `${Math.abs(daysLeft)} days ago` 
-                            : `${daysLeft} days`
+          <>
+            <div className="panel-subtitle" style={{ marginBottom: '14px', color: '#4f6258', fontSize: '13px' }}>
+              Showing {pageStart}-{pageEnd} of {filteredAssignments.length} assignments
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Subject</th>
+                    <th>Class</th>
+                    <th>Due Date</th>
+                    <th>Status</th>
+                    <th>Days Left</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {currentAssignments.map((assignment) => {
+                    const daysLeft = getDaysUntilDue(assignment.due_date);
+                    return (
+                      <tr key={assignment.id}>
+                        <td>
+                          <strong>{assignment.title}</strong>
+                          <br />
+                          <small style={{ color: '#999' }}>
+                            {assignment.description?.substring(0, 50)}
+                            {assignment.description?.length > 50 ? '...' : ''}
+                          </small>
+                        </td>
+                        <td>{assignment.subject}</td>
+                        <td>{assignment.class_name}</td>
+                        <td>
+                          {assignment.due_date 
+                            ? new Date(assignment.due_date).toLocaleDateString() 
+                            : 'N/A'
                           }
-                        </strong>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td>{getStatusBadge(assignment.due_date)}</td>
+                        <td>
+                          <strong>
+                            {daysLeft < 0 
+                              ? `${Math.abs(daysLeft)} days ago` 
+                              : `${daysLeft} days`
+                            }
+                          </strong>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="pagination-controls">
+              <button
+                className="pagination-button quiet-button"
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
+              >
+                Previous
+              </button>
+              <div className="pagination-summary">
+                Page {currentPage} of {totalPages}
+              </div>
+              <button
+                className="pagination-button primary-button"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage((page) => Math.min(page + 1, totalPages))}
+              >
+                Next
+              </button>
+            </div>
+          </>
         )}
       </div>
 
-      <div className="panel" style={{ marginTop: 20 }}>
+      <div id="assignment-tips" className="panel" style={{ marginTop: 20 }}>
         <div className="panel-heading">
           <div>
             <p className="eyebrow">Tips</p>

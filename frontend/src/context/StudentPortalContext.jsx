@@ -9,6 +9,8 @@ export const StudentPortalProvider = ({ children }) => {
   const [attendance, setAttendance] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [rewards, setRewards] = useState([]);
+  const [fees, setFees] = useState([]);
+  const [results, setResults] = useState([]);
   const [progress, setProgress] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -26,6 +28,8 @@ export const StudentPortalProvider = ({ children }) => {
       setAttendance(data.attendance || []);
       setNotifications(data.notifications || []);
       setRewards(data.rewards || []);
+      setFees(data.fees || []);
+      setResults(data.results || []);
       setProgress(data.progress || 0);
       setLastUpdated(new Date());
     } catch (err) {
@@ -50,6 +54,8 @@ export const StudentPortalProvider = ({ children }) => {
         attendance,
         notifications,
         rewards,
+        fees,
+        results,
         progress,
         loading,
         error,

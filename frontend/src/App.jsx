@@ -63,6 +63,11 @@ function App() {
 
         {/* Role Dashboards */}
         <Route path="/teacher/dashboard" element={<ProtectedRoute roles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
+        <Route path="/teacher/attendance" element={<ProtectedRoute roles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
+        <Route path="/teacher/students" element={<ProtectedRoute roles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
+        <Route path="/teacher/meetings" element={<ProtectedRoute roles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
+        <Route path="/teacher/notifications" element={<ProtectedRoute roles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
+        <Route path="/teacher/profile" element={<ProtectedRoute roles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
         <Route path="/teacher/assignments" element={<ProtectedRoute roles={["teacher"]}><TeacherAssignments /></ProtectedRoute>} />
         <Route path="/teacher/add-student" element={<ProtectedRoute roles={["teacher"]}><TeachersAddStudent /></ProtectedRoute>} />
         <Route path="/teacher/send-meeting-request" element={<ProtectedRoute roles={["teacher"]}><TeacherSendMeetingRequest /></ProtectedRoute>} />

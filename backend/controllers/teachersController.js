@@ -99,4 +99,76 @@ const getTeachersSummary = async (req, res) => {
   }
 };
 
-module.exports = { getTeachers, getTeachersSummary, createTeacher };
+const getTeacherDashboard = async (req, res) => {
+  try {
+    const teacherRes = await pool.query('SELECT id FROM teachers WHERE user_id = $1', [req.user.id]);
+    if (teacherRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+    }
+
+    const teacherId = teacherRes.rows[0].id;
+
+    const [assignmentTotalsRes, classCountRes, studentCountRes, attendanceRes, recentAssignmentsRes] = await Promise.all([
+      pool.query(
+        `SELECT
+           COUNT(*)::int AS total_assignments,
+           COUNT(*) FILTER (WHERE due_date >= CURRENT_DATE) AS due_assignments
+         FROM assignments
+         WHERE teacher_id = $1`,
+        [teacherId]
+      ),
+      pool.query(
+        `SELECT COUNT(DISTINCT COALESCE(class_name, 'Unassigned'))::int AS total_classes
+         FROM assignments
+         WHERE teacher_id = $1`,
+        [teacherId]
+      ),
+      pool.query(
+        `SELECT COUNT(DISTINCT s.student_id)::int AS total_students
+         FROM submissions s
+         INNER JOIN assignments a ON s.assignment_id = a.id
+         WHERE a.teacher_id = $1`,
+        [teacherId]
+      ),
+      pool.query(
+        `SELECT
+           COUNT(*)::int AS total_records,
+           COUNT(*) FILTER (WHERE status = 'present')::int AS present_records
+         FROM attendance
+         WHERE teacher_id = $1`,
+        [teacherId]
+      ),
+      pool.query(
+        `SELECT id, title, COALESCE(class_name, 'Unassigned') AS class_name, due_date
+         FROM assignments
+         WHERE teacher_id = $1
+         ORDER BY due_date NULLS LAST, created_at DESC
+         LIMIT 4`,
+        [teacherId]
+      ),
+    ]);
+
+    const totalAssignments = assignmentTotalsRes.rows[0]?.total_assignments || 0;
+    const dueAssignments = assignmentTotalsRes.rows[0]?.due_assignments || 0;
+    const totalClasses = classCountRes.rows[0]?.total_classes || 0;
+    const totalStudents = studentCountRes.rows[0]?.total_students || 0;
+    const attendanceRate = attendanceRes.rows[0]?.total_records
+      ? Math.round((attendanceRes.rows[0].present_records / attendanceRes.rows[0].total_records) * 100)
+      : 0;
+
+    res.json({
+      success: true,
+      totalClasses,
+      totalAssignments,
+      dueAssignments,
+      totalStudents,
+      attendanceRate,
+      recentAssignments: recentAssignmentsRes.rows,
+    });
+  } catch (err) {
+    console.error('Get teacher dashboard error:', err);
+    res.status(500).json({ success: false, message: 'Server error', detail: err.message });
+  }
+};
+
+module.exports = { getTeachers, getTeachersSummary, createTeacher, getTeacherDashboard };

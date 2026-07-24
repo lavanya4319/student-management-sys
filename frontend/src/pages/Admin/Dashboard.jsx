@@ -8,16 +8,21 @@ function Dashboard() {
     teachers: 0,
     parents: 0,
     attendance: 0,
+    assignments: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const load = async () => {
+      setError(null);
+      setLoading(true);
       try {
-        const [studentsRes, teachersRes, parentsRes] = await Promise.all([
+        const [studentsRes, teachersRes, parentsRes, assignmentsRes] = await Promise.all([
           api.get("/students"),
           api.get("/teachers/summary"),
           api.get("/parents"),
+          api.get("/assignments/summary"),
         ]);
 
         setSummary({
@@ -25,9 +30,11 @@ function Dashboard() {
           teachers: teachersRes.data?.total || 0,
           parents: parentsRes.data?.parents?.length || 0,
           attendance: 92,
+          assignments: assignmentsRes.data?.totalAssignments || 0,
         });
       } catch (err) {
         console.error(err);
+        setError(err.response?.data?.message || "Failed to load dashboard data.");
       } finally {
         setLoading(false);
       }
@@ -45,45 +52,66 @@ function Dashboard() {
 
   return (
     <AdminLayout>
-      <div className="panel" style={{ padding: 24 }}>
-        <div className="panel-heading" style={{ marginBottom: 20 }}>
+      <div className="dashboard-panel">
+        <div className="dashboard-panel-heading">
           <div>
-            <div className="eyebrow">Admin Portal</div>
-            <h1>School Operations Dashboard</h1>
-            <p className="muted">Monitor school-wide activity and key metrics from a single view.</p>
+            <p className="eyebrow">Admin portal</p>
+            <h2>School operations dashboard</h2>
+            <p className="muted">Monitor school-wide activity and key metrics from a unified role dashboard.</p>
           </div>
-          <button className="primary-button">Generate Report</button>
+          <button className="primary-button">Generate report</button>
         </div>
+
+        {error && <div className="dashboard-error-box">{error}</div>}
 
         <div className="metric-grid">
           {metrics.map((m) => (
-            <div className="metric-card" key={m.title} style={{ padding: 22 }}>
+            <div className="metric-card" key={m.title}>
               <div className="metric-top">
                 <div className={`metric-mark ${m.cls}`}>{m.mark}</div>
-                <div style={{ fontSize: 12, color: "#9aa7a2" }}>{m.title}</div>
+                <div className="metric-title">{m.title}</div>
               </div>
-              <strong style={{ marginTop: 16 }}>{m.value}</strong>
-              <small className="muted">Overview</small>
+              <strong>{m.value}</strong>
+              <small className="muted">Live summary</small>
             </div>
           ))}
         </div>
 
-        <div className="content-grid" style={{ marginTop: 26 }}>
-          <div className="panel full-panel">
-            <div className="panel-heading">
-              <h2>Attendance snapshot</h2>
+        <div className="content-grid">
+          <div className="dashboard-panel">
+            <div className="dashboard-panel-heading">
+              <div>
+                <p className="eyebrow">Attendance</p>
+                <h3>Snapshot</h3>
+              </div>
             </div>
             <div className="chart-card">
-              <p>Daily attendance is currently tracking at 92%.</p>
+              <p>Daily attendance is currently tracking at {loading ? '...' : `${summary.attendance}%`}.</p>
             </div>
           </div>
 
-          <div className="panel full-panel">
-            <div className="panel-heading">
-              <h2>Upcoming priorities</h2>
+          <div className="dashboard-panel">
+            <div className="dashboard-panel-heading">
+              <div>
+                <p className="eyebrow">Academic activity</p>
+                <h3>Upcoming priorities</h3>
+              </div>
             </div>
-            <div className="chart-card">
-              <p>Review teacher assignments, update fee reminders, and confirm academic schedules.</p>
+            <div className="dashboard-summary-list">
+              <div className="dashboard-summary-item">
+                <div>
+                  <strong>Total active assignments</strong>
+                  <span>{loading ? '...' : summary.assignments}</span>
+                </div>
+                <strong>{loading ? '...' : summary.assignments}</strong>
+              </div>
+              <div className="dashboard-summary-item">
+                <div>
+                  <strong>Review next</strong>
+                  <span>Keep assignment and attendance trends on track.</span>
+                </div>
+                <strong>Today</strong>
+              </div>
             </div>
           </div>
         </div>

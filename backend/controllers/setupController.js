@@ -135,6 +135,29 @@ const createTables = async (req, res) => {
       contact VARCHAR(255),
       created_at TIMESTAMP DEFAULT NOW()
     );
+
+    CREATE TABLE IF NOT EXISTS fees (
+      id SERIAL PRIMARY KEY,
+      student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+      amount NUMERIC NOT NULL,
+      status VARCHAR(50) NOT NULL,
+      description VARCHAR(255),
+      due_date DATE,
+      paid_date DATE,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS results (
+      id SERIAL PRIMARY KEY,
+      student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+      exam_name VARCHAR(255) NOT NULL,
+      subject_name VARCHAR(255),
+      marks NUMERIC,
+      max_marks NUMERIC,
+      percentage NUMERIC,
+      grade VARCHAR(10),
+      created_at TIMESTAMP DEFAULT NOW()
+    );
     `;
 
     await pool.query(create);
@@ -241,6 +264,30 @@ const seedData = async (req, res) => {
 
     // notification
     await pool.query('INSERT INTO notifications(title,message,target_role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', ['Welcome','Welcome to the demo SMS','student']);
+
+    // fees seed data
+    await pool.query(
+      `INSERT INTO fees(student_id,amount,status,description,due_date,paid_date)
+       VALUES
+         ($1, 50000, 'paid', 'Tuition Fee - Term 1', '2026-06-30', '2026-06-25'),
+         ($1, 5000, 'pending', 'Lab Fee - Term 2', '2026-08-15', NULL),
+         ($1, 2000, 'overdue', 'Activity Fee - Term 2', '2026-07-30', NULL)
+       ON CONFLICT DO NOTHING`,
+      [studentId]
+    );
+
+    // results seed data
+    await pool.query(
+      `INSERT INTO results(student_id,exam_name,subject_name,marks,max_marks,percentage,grade)
+       VALUES
+         ($1, 'Mid Term Exam', 'Mathematics', 85, 100, 85, 'A'),
+         ($1, 'Mid Term Exam', 'Physics', 78, 100, 78, 'B+'),
+         ($1, 'Mid Term Exam', 'Chemistry', 82, 100, 82, 'A'),
+         ($1, 'Final Exam', 'Mathematics', 88, 100, 88, 'A'),
+         ($1, 'Final Exam', 'Physics', 80, 100, 80, 'B+')
+       ON CONFLICT DO NOTHING`,
+      [studentId]
+    );
 
     // placements seed data
     await pool.query(

@@ -49,6 +49,22 @@ const getStudentPortal = async (req, res) => {
       [userId]
     );
 
+    const feesResult = await pool.query(
+      `SELECT id, amount, status, description, due_date, paid_date, created_at
+       FROM fees
+       WHERE student_id = $1
+       ORDER BY created_at DESC`,
+      [studentId]
+    );
+
+    const resultsResult = await pool.query(
+      `SELECT id, exam_name, subject_name, marks, max_marks, percentage, grade, created_at
+       FROM results
+       WHERE student_id = $1
+       ORDER BY created_at DESC`,
+      [studentId]
+    );
+
     const progress = marksResult.rows.length
       ? Math.round(
           marksResult.rows.reduce((sum, mark) => sum + (Number(mark.score) / Number(mark.max_score || 1)) * 100, 0) /
@@ -94,6 +110,8 @@ const getStudentPortal = async (req, res) => {
       marks: marksResult.rows,
       attendance: attendanceResult.rows,
       notifications: notificationsResult.rows,
+      fees: feesResult.rows,
+      results: resultsResult.rows,
       rewards,
       progress,
     });

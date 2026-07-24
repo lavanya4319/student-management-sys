@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import AdminLayout from "../../layouts/AdminLayout";
 import placementsApi from "../../services/placementsApi";
 
@@ -35,6 +35,9 @@ function Placements() {
   const [filter, setFilter] = useState("all");
   const [showForm, setShowForm] = useState(false);
   const [newPlacement, setNewPlacement] = useState(initialPlacement);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+  const paginationRef = useRef(null);
 
   useEffect(() => {
     const loadPlacements = async () => {
@@ -52,18 +55,23 @@ function Placements() {
     loadPlacements();
   }, []);
 
-  const grouped = placements.reduce(
-    (acc, placement) => {
-      const status = (placement.status || "upcoming").toLowerCase();
-      if (status === "ongoing") acc.ongoing.push(placement);
-      else if (status === "completed") acc.completed.push(placement);
-      else acc.upcoming.push(placement);
-      return acc;
-    },
-    { upcoming: [], ongoing: [], completed: [] }
-  );
+  const filteredPlacements = placements.filter((placement) => {
+    const status = (placement.status || "upcoming").toLowerCase();
+    return filter === "all" || status === filter;
+  });
 
-  const visibleStatuses = filter === "all" ? ["upcoming", "ongoing", "completed"] : [filter];
+  const pageCount = Math.max(1, Math.ceil(filteredPlacements.length / itemsPerPage));
+  const currentPlacements = filteredPlacements.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter]);
+
+  useEffect(() => {
+    if (paginationRef.current) {
+      paginationRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [currentPage, filter]);
 
   const handleChange = (key) => (event) => {
     setNewPlacement((prev) => ({ ...prev, [key]: event.target.value }));
@@ -104,6 +112,72 @@ function Placements() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const renderPaginationButtons = () => {
+    const pages = [];
+    const maxButtons = 7;
+
+    if (pageCount <= maxButtons) {
+      for (let page = 1; page <= pageCount; page += 1) {
+        pages.push(page);
+      }
+    } else {
+      pages.push(1);
+
+      const left = Math.max(2, currentPage - 1);
+      const right = Math.min(pageCount - 1, currentPage + 1);
+
+      if (left > 2) {
+        pages.push("left-ellipsis");
+      }
+
+      for (let page = left; page <= right; page += 1) {
+        pages.push(page);
+      }
+
+      if (right < pageCount - 1) {
+        pages.push("right-ellipsis");
+      }
+
+      pages.push(pageCount);
+    }
+
+    return (
+      <ul className="pagination pagination-top">
+        <li className="pagination-item-wrapper">
+          <button
+            type="button"
+            className={`pagination-item ${currentPage === 1 ? 'disabled' : ''}`}
+            onClick={() => currentPage > 1 && setCurrentPage(currentPage - 1)}
+            disabled={currentPage === 1}
+          >Prev</button>
+        </li>
+        {pages.map((page, index) => (
+          page === 'left-ellipsis' || page === 'right-ellipsis' ? (
+            <li key={`${page}-${index}`} className="pagination-ellipsis">…</li>
+          ) : (
+            <li key={page} className="pagination-item-wrapper">
+              <button
+                type="button"
+                className={`pagination-item ${currentPage === page ? 'active' : ''}`}
+                onClick={() => setCurrentPage(page)}
+              >
+                {page}
+              </button>
+            </li>
+          )
+        ))}
+        <li className="pagination-item-wrapper">
+          <button
+            type="button"
+            className={`pagination-item ${currentPage === pageCount ? 'disabled' : ''}`}
+            onClick={() => currentPage < pageCount && setCurrentPage(currentPage + 1)}
+            disabled={currentPage === pageCount}
+          >Next</button>
+        </li>
+      </ul>
+    );
   };
 
   const renderPlacement = (placement) => {
@@ -180,6 +254,12 @@ function Placements() {
           </button>
         </div>
 
+        {!loading && pageCount > 1 && (
+          <div className="placement-pagination-top-wrap" ref={paginationRef}>
+            {renderPaginationButtons()}
+          </div>
+        )}
+
         {showForm && (
           <form className="placement-form" onSubmit={handleSubmit}>
             <div className="placement-form-row">
@@ -248,14 +328,14 @@ function Placements() {
         {loading ? (
           <div className="panel">Loading placement drives...</div>
         ) : (
-          <div className="placements-grid">
-            {visibleStatuses.map((status) => (
-              <section className="placement-section" key={status}>
-                <h2>{statusNames[status]} {status !== 'all' ? 'Drives' : 'Placements'}</h2>
-                {grouped[status].length ? grouped[status].map(renderPlacement) : <p>No {status === 'all' ? 'placements' : `${status} drives`}.</p>}
-              </section>
-            ))}
-          </div>
+          <>
+            <div className="placement-summary">
+              <p className="placement-summary-text">Showing {filteredPlacements.length} placement{filteredPlacements.length === 1 ? '' : 's'}{filter !== 'all' ? ` (${statusNames[filter]})` : ''}.</p>
+            </div>
+            <div className="placements-grid">
+              {currentPlacements.length ? currentPlacements.map(renderPlacement) : <p>No placements found.</p>}
+            </div>
+          </>
         )}
       </div>
     </AdminLayout>

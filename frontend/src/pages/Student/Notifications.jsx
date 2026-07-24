@@ -7,6 +7,14 @@ export default function StudentNotifications() {
 
   return (
     <StudentLayout>
+      <div className="page-intro">
+        <div>
+          <div className="eyebrow">Student dashboard</div>
+          <h1>Notifications</h1>
+          <p className="intro-copy">Review all recent notifications sent to your account.</p>
+        </div>
+      </div>
+
       <div className="student-data-grid">
         <section className="panel student-panel">
           <div className="panel-heading"><h2>Notifications</h2></div>

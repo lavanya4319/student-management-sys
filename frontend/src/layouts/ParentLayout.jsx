@@ -1,68 +1,71 @@
-import Header from "../components/Header";
-import { useNavigate } from "react-router-dom";
+import RoleLayout from "./RoleLayout";
+import { NavLink, useNavigate } from "react-router-dom";
 
 function ParentLayout({ children }) {
   const navigate = useNavigate();
 
   const menu = [
-    { label: "Dashboard", icon: "🏠" },
-    { label: "Students", icon: "🎒" },
-    { label: "Meeting Requests", icon: "📅" },
-    { label: "Messages", icon: "💬" },
+    { label: "Dashboard", icon: "🏠", path: "/parent/dashboard" },
+    { label: "Students", icon: "🎒", path: "/parent/students" },
+    { label: "Meeting Requests", icon: "📅", path: "/parent/meeting-requests" },
   ];
 
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+    } catch (e) {
+      // ignore
+    }
+    navigate('/');
+  };
+
+  const sidebar = (
+    <aside className="sidebar">
+      <div className="brand">
+        <div className="brand-symbol">P</div>
+        <div>
+          <div>Parent hub</div>
+          <div style={{ fontSize: 12, color: '#bcd9d2' }}>Family portal</div>
+        </div>
+      </div>
+
+      <div className="sidebar-group">
+        <div className="sidebar-heading">Main</div>
+        <NavLink to="/parent/dashboard" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
+          <span className="nav-icon">🏠</span>Dashboard
+        </NavLink>
+      </div>
+
+      <div className="sidebar-group">
+        <div className="sidebar-heading">Family</div>
+        <NavLink to="/parent/students" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
+          <span className="nav-icon">🎒</span>Students
+        </NavLink>
+        <NavLink to="/parent/meeting-requests" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
+          <span className="nav-icon">📅</span>Meeting Requests
+        </NavLink>
+      </div>
+
+      <div className="sidebar-bottom">
+        <div className="help-card">
+          <strong>Need help?</strong>
+          <p>Contact admin or check school support.</p>
+          <button className="logout" onClick={handleLogout}>Logout</button>
+        </div>
+      </div>
+    </aside>
+  );
+
   return (
-    <div className="role-shell parent-shell">
-      <Header />
-      <div className="role-banner">
-        <div className="page-shell">
-          <div className="eyebrow">Parent Portal</div>
-          <h1>Parent Home</h1>
-          <p>Monitor your child's progress, attendance and updates.</p>
-        </div>
-      </div>
-      <div className="parent-shell-main" style={{ display: 'flex', gap: 20, padding: '20px' }}>
-        <aside style={{ 
-          width: '200px', 
-          backgroundColor: '#f5f5f5', 
-          borderRadius: '8px', 
-          padding: '16px',
-          height: 'fit-content'
-        }}>
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {menu.map((item) => (
-              <button
-                key={item.label}
-                onClick={() => {
-                  if (item.label === "Dashboard") navigate('/parent/dashboard');
-                  else if (item.label === "Students") navigate('/parent/students');
-                  else if (item.label === "Meeting Requests") navigate('/parent/meeting-requests');
-                }}
-                style={{
-                  padding: '10px 12px',
-                  border: 'none',
-                  backgroundColor: 'transparent',
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  borderRadius: '4px',
-                  transition: 'background-color 0.2s',
-                  fontSize: '14px',
-                  fontWeight: '500'
-                }}
-                onMouseOver={(e) => e.target.style.backgroundColor = '#e0e0e0'}
-                onMouseOut={(e) => e.target.style.backgroundColor = 'transparent'}
-              >
-                <span style={{ marginRight: '8px' }}>{item.icon}</span>
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        </aside>
-        <div style={{ flex: 1 }}>
-          {children}
-        </div>
-      </div>
-    </div>
+    <RoleLayout
+      role="Parent"
+      title="Family dashboard"
+      description="Monitor your child’s attendance, meetings and notifications from one place."
+      sidebar={sidebar}
+    >
+      {children}
+    </RoleLayout>
   );
 }
 
