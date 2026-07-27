@@ -40,11 +40,14 @@ function NotificationPanel({
 
     setSending(true);
     try {
-      await notificationsApi.createNotification({
+      const payload = {
         title: notifTitle.trim(),
         message: message.trim(),
-        target_role: targetRole,
-      });
+      };
+      if (targetRole) {
+        payload.target_role = targetRole;
+      }
+      await notificationsApi.createNotification(payload);
       setNotifTitle("");
       setMessage("");
       loadNotifications();

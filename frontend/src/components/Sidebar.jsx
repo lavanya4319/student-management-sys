@@ -32,6 +32,7 @@ function Sidebar() {
         <NavLink onClick={() => navigate('/admin/teachers')} className={({isActive}) => isActive ? 'nav-item active' : 'nav-item'} to="/admin/teachers"><span className="nav-icon">👩‍🏫</span>Teachers</NavLink>
         <NavLink onClick={() => navigate('/admin/attendance')} className={({isActive}) => isActive ? 'nav-item active' : 'nav-item'} to="/admin/attendance"><span className="nav-icon">🗓️</span>Attendance</NavLink>
         <NavLink onClick={() => navigate('/admin/assignments')} className={({isActive}) => isActive ? 'nav-item active' : 'nav-item'} to="/admin/assignments"><span className="nav-icon">📝</span>Assignments</NavLink>
+        <NavLink onClick={() => navigate('/admin/notifications')} className={({isActive}) => isActive ? 'nav-item active' : 'nav-item'} to="/admin/notifications"><span className="nav-icon">🔔</span>Notifications</NavLink>
       </div>
 
       <div className="sidebar-group">

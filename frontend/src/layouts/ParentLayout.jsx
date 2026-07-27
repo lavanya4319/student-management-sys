@@ -45,6 +45,9 @@ function ParentLayout({ children }) {
         <NavLink to="/parent/meeting-requests" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
           <span className="nav-icon">📅</span>Meeting Requests
         </NavLink>
+        <NavLink to="/parent/notifications" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
+          <span className="nav-icon">🔔</span>Notifications
+        </NavLink>
       </div>
 
       <div className="sidebar-bottom">

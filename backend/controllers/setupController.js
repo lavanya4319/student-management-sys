@@ -181,6 +181,9 @@ const createTables = async (req, res) => {
       ADD COLUMN IF NOT EXISTS contact VARCHAR(255)
     `);
 
+    // ensure attendance.note exists for teacher notes on attendance rows
+    await pool.query(`ALTER TABLE attendance ADD COLUMN IF NOT EXISTS note TEXT`);
+
     res.json({ success: true, message: "Tables created or already exist" });
   } catch (err) {
     console.error(err);
@@ -265,7 +268,7 @@ const seedData = async (req, res) => {
     // notification
     await pool.query('INSERT INTO notifications(title,message,target_role) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', ['Welcome','Welcome to the demo SMS','student']);
 
-    // fees seed data
+    // fees seed data for the demo student
     await pool.query(
       `INSERT INTO fees(student_id,amount,status,description,due_date,paid_date)
        VALUES
@@ -274,6 +277,17 @@ const seedData = async (req, res) => {
          ($1, 2000, 'overdue', 'Activity Fee - Term 2', '2026-07-30', NULL)
        ON CONFLICT DO NOTHING`,
       [studentId]
+    );
+
+    // ensure every student has at least one default pending fee record
+    await pool.query(
+      `INSERT INTO fees(student_id, amount, status, description, due_date)
+       SELECT s.id, 3000, 'pending', 'Demo student fee', CURRENT_DATE + INTERVAL '14 days'
+       FROM students s
+       WHERE NOT EXISTS (
+         SELECT 1 FROM fees f
+         WHERE f.student_id = s.id AND f.description = 'Demo student fee'
+       )`
     );
 
     // results seed data
@@ -306,7 +320,27 @@ const seedData = async (req, res) => {
   }
 };
 
+const seedFees = async (req, res) => {
+  try {
+    await pool.query(
+      `INSERT INTO fees(student_id, amount, status, description, due_date)
+       SELECT s.id, 3000, 'pending', 'Demo student fee', CURRENT_DATE + INTERVAL '14 days'
+       FROM students s
+       WHERE NOT EXISTS (
+         SELECT 1 FROM fees f
+         WHERE f.student_id = s.id AND f.description = 'Demo student fee'
+       )`
+    );
+
+    res.json({ success: true, message: 'Demo fees added for all students' });
+  } catch (err) {
+    console.error('Seed fees error:', err);
+    res.status(500).json({ success: false, message: 'Failed to seed fees', detail: err.message });
+  }
+};
+
 module.exports = {
   createTables,
   seedData,
+  seedFees,
 };

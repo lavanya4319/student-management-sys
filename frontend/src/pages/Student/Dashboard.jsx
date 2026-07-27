@@ -1,6 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import StudentLayout from "../../layouts/StudentLayout";
 import { useStudentPortal } from "../../context/StudentPortalContext";
+import portalApi from "../../services/portalApi";
+import { useNavigate } from "react-router-dom";
 
 function StudentDashboard() {
   const {
@@ -30,8 +32,20 @@ function StudentDashboard() {
   const outstandingAmount = fees
     .filter((fee) => fee.status !== "paid")
     .reduce((sum, fee) => sum + Number(fee.amount || 0), 0);
+  const [paymentStatus, setPaymentStatus] = useState(null);
+  const [payingFeeId, setPayingFeeId] = useState(null);
+  const [isPaying, setIsPaying] = useState(false);
+
   const latestResult = results[0];
   const latestNotification = notifications[0];
+  const unpaidFees = fees.filter((fee) => fee.status !== "paid");
+
+  const navigate = useNavigate();
+
+  const handlePayFee = (feeId, fee) => {
+    // Navigate to the payment page and pass fee details in location state
+    navigate(`/student/pay/${feeId}`, { state: { fee } });
+  };
 
   if (loading) {
     return (
@@ -176,10 +190,100 @@ function StudentDashboard() {
               <strong>{latestNotification ? "New" : "—"}</strong>
             </div>
           </div>
+          {unpaidFees.length > 0 && (
+            <div className="dashboard-summary-list" style={{ marginTop: 18 }}>
+              <div className="dashboard-summary-item">
+                <div>
+                  <strong>Unpaid invoices</strong>
+                  <span>Pay one invoice now or settle the next due amount.</span>
+                </div>
+              </div>
+              {unpaidFees.slice(0, 3).map((fee) => (
+                <div key={fee.id} className="dashboard-summary-item">
+                  <div>
+                    <strong>{fee.description || `Invoice #${fee.id}`}</strong>
+                    <span>
+                      Due {fee.due_date ? new Date(fee.due_date).toLocaleDateString() : "No due date"}
+                    </span>
+                  </div>
+                  <button
+                    className="primary-button"
+                    onClick={() => handlePayFee(fee.id, fee)}
+                    disabled={isPaying && payingFeeId !== fee.id}
+                  >
+                    {isPaying && payingFeeId === fee.id ? "Processing…" : "Pay now"}
+                  </button>
+                </div>
+              ))}
+              {paymentStatus && (
+                <div className="form-feedback" style={{ marginTop: 12 }}>
+                  {paymentStatus}
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </div>
 
       <div className="dashboard-grid-2">
+        <section className="dashboard-panel">
+          <div className="dashboard-panel-heading">
+            <div>
+              <p className="eyebrow">Fees</p>
+              <h2>Outstanding invoices</h2>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Amount</th>
+                  <th>Due date</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fees.length ? (
+                  fees.map((fee) => (
+                    <tr key={fee.id}>
+                      <td>{fee.description || `Invoice #${fee.id}`}</td>
+                      <td>₹{Number(fee.amount || 0).toFixed(2)}</td>
+                      <td>{fee.due_date ? new Date(fee.due_date).toLocaleDateString() : "-"}</td>
+                      <td className={fee.status === "paid" ? "status status-done" : "status status-open"}>
+                        {fee.status}
+                      </td>
+                      <td>
+                        {fee.status !== "paid" ? (
+                          <button
+                            className="primary-button"
+                            onClick={() => handlePayFee(fee.id, fee)}
+                            disabled={isPaying && payingFeeId !== fee.id}
+                          >
+                            {isPaying && payingFeeId === fee.id ? "Processing…" : "Pay now"}
+                          </button>
+                        ) : (
+                          <span>Paid</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={5}>No fee records available.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {paymentStatus && (
+            <div className="form-feedback" style={{ marginTop: 12 }}>
+              {paymentStatus}
+            </div>
+          )}
+        </section>
+
         <section className="dashboard-panel">
           <div className="dashboard-panel-heading">
             <div>

@@ -2,6 +2,7 @@ import AdminLayout from "../../layouts/AdminLayout";
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import api from "../../services/api";
+import { exportToExcel, exportToPdf } from "../../utils/exportUtils";
 
 function Students() {
   const [students, setStudents] = useState([]);
@@ -19,6 +20,32 @@ function Students() {
   }, []);
 
   const navigate = useNavigate();
+
+  const handleExport = () => {
+    const headers = ["ID", "Name", "Email", "Roll No", "Department", "Year"];
+    const rows = students.map((s) => [
+      s.id,
+      s.full_name || s.user_full_name || s.name || "",
+      s.email || s.user_email || "",
+      s.roll_no || s.roll_number || s.roll || "",
+      s.department || s.class || s.section || "",
+      s.year || "",
+    ]);
+    exportToExcel("students.xls", headers, rows);
+  };
+
+  const handleExportPdf = () => {
+    const headers = ["ID", "Name", "Email", "Roll No", "Department", "Year"];
+    const rows = students.map((s) => [
+      s.id,
+      s.full_name || s.user_full_name || s.name || "",
+      s.email || s.user_email || "",
+      s.roll_no || s.roll_number || s.roll || "",
+      s.department || s.class || s.section || "",
+      s.year || "",
+    ]);
+    exportToPdf("students.pdf", "Student List", headers, rows);
+  };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this student?')) return;
@@ -42,6 +69,12 @@ function Students() {
         <div className="panel-heading">
           <h2>Students</h2>
           <div className="panel-actions">
+            <button type="button" className="outline-button" onClick={handleExportPdf}>
+              Export PDF
+            </button>
+            <button type="button" className="outline-button" onClick={handleExport}>
+              Export Excel
+            </button>
             <Link to="/admin/students/add" className="primary-button">Add Student</Link>
           </div>
         </div>

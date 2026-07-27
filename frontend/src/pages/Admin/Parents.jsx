@@ -55,11 +55,11 @@ function Parents() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 18 }}>
+      <div className="two-column-equal" style={{ gap: 18 }}>
         <div style={{ flex: 1 }}>
-          <div className="panel">
+          <div className="panel panel-equal">
             <div className="panel-heading"><h3>Parents</h3></div>
-            <div style={{ padding: 12 }}>
+            <div style={{ padding: 12, flex: 1, display: 'flex', flexDirection: 'column' }}>
               {loading ? <div>Loading...</div> : (
                 parents.length === 0 ? <div>No parents yet.</div> : (
                   <table className="table">
@@ -82,10 +82,10 @@ function Parents() {
         </div>
 
         <div style={{ width: 420 }}>
-          <div className="panel">
+          <div className="panel panel-equal">
             <div className="panel-heading"><h3>Add Parent</h3></div>
-            <div style={{ padding: 12 }}>
-              <form onSubmit={submit}>
+            <div style={{ padding: 12, flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1 }}>
                 <div className="form-row">
                   <label>Name</label>
                   <input value={form.full_name} onChange={e=>setForm({...form, full_name: e.target.value})} required />

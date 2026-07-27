@@ -139,21 +139,6 @@ function ParentDashboard() {
           </section>
         </div>
 
-        <section className="dashboard-panel">
-          <div className="dashboard-panel-heading">
-            <div>
-              <p className="eyebrow">Notifications</p>
-              <h2>Send a message</h2>
-            </div>
-          </div>
-          <NotificationPanel
-            title="Send Notification to Admin"
-            description="Message school staff directly from your parent dashboard."
-            showSend={true}
-            sendOptions={[{ value: 'admin', label: 'Admin' }]}
-            defaultTarget="admin"
-          />
-        </section>
       </div>
     </div>
   </ParentLayout>

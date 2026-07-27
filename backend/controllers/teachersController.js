@@ -101,14 +101,53 @@ const getTeachersSummary = async (req, res) => {
 
 const getTeacherDashboard = async (req, res) => {
   try {
-    const teacherRes = await pool.query('SELECT id FROM teachers WHERE user_id = $1', [req.user.id]);
-    if (teacherRes.rows.length === 0) {
-      return res.status(404).json({ success: false, message: 'Teacher profile not found' });
+    const userRes = await pool.query('SELECT id, full_name, email, phone, role FROM users WHERE id = $1', [req.user.id]);
+    if (userRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Teacher user not found' });
     }
 
-    const teacherId = teacherRes.rows[0].id;
+    const user = userRes.rows[0];
+    let profileIncomplete = false;
+    let teacherId;
+    let teacherProfile = {
+      name: user.full_name || 'Your Teacher',
+      role: 'Teacher',
+      email: user.email || '',
+      phone: user.phone || '',
+      subject: '',
+      qualification: '',
+      address: '',
+      experience: '',
+    };
 
-    const [assignmentTotalsRes, classCountRes, studentCountRes, attendanceRes, recentAssignmentsRes] = await Promise.all([
+    const teacherRes = await pool.query(
+      `SELECT t.id, t.subject, t.qualification, t.address, t.aadhaar, t.experience, u.full_name, u.email, u.phone
+       FROM teachers t
+       JOIN users u ON t.user_id = u.id
+       WHERE t.user_id = $1`,
+      [req.user.id]
+    );
+
+    if (teacherRes.rows.length === 0) {
+      profileIncomplete = true;
+      const insertRes = await pool.query('INSERT INTO teachers(user_id) VALUES($1) RETURNING id', [req.user.id]);
+      teacherId = insertRes.rows[0].id;
+    } else {
+      teacherId = teacherRes.rows[0].id;
+      const row = teacherRes.rows[0];
+      teacherProfile = {
+        name: row.full_name || user.full_name || 'Your Teacher',
+        role: 'Teacher',
+        email: row.email || user.email || '',
+        phone: row.phone || user.phone || '',
+        subject: row.subject || '',
+        qualification: row.qualification || '',
+        address: row.address || '',
+        experience: row.experience || '',
+      };
+    }
+
+    const [assignmentTotalsRes, classCountRes, studentCountRes, attendanceRes, recentAssignmentsRes, meetingTotalsRes] = await Promise.all([
       pool.query(
         `SELECT
            COUNT(*)::int AS total_assignments,
@@ -146,6 +185,15 @@ const getTeacherDashboard = async (req, res) => {
          LIMIT 4`,
         [teacherId]
       ),
+      pool.query(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE status = 'pending')::int AS pending,
+           COUNT(*) FILTER (WHERE status = 'accepted')::int AS approved
+         FROM meeting_requests
+         WHERE teacher_id = $1`,
+        [req.user.id]
+      ),
     ]);
 
     const totalAssignments = assignmentTotalsRes.rows[0]?.total_assignments || 0;
@@ -158,12 +206,19 @@ const getTeacherDashboard = async (req, res) => {
 
     res.json({
       success: true,
+      profileIncomplete,
+      teacherProfile,
       totalClasses,
       totalAssignments,
       dueAssignments,
       totalStudents,
       attendanceRate,
       recentAssignments: recentAssignmentsRes.rows,
+      meetingRequests: {
+        total: meetingTotalsRes.rows[0]?.total || 0,
+        pending: meetingTotalsRes.rows[0]?.pending || 0,
+        approved: meetingTotalsRes.rows[0]?.approved || 0,
+      },
     });
   } catch (err) {
     console.error('Get teacher dashboard error:', err);

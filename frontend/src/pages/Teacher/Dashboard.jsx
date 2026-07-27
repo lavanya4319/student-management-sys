@@ -26,8 +26,9 @@ function TeacherDashboard() {
     setDashboardLoading(true);
     try {
       const res = await api.get("/teachers/dashboard");
-      setDashboardData(res.data);
-      setProfileIncomplete(res.data?.profileIncomplete === true);
+      const data = res.data || {};
+      setDashboardData(data);
+      setProfileIncomplete(data.profileIncomplete === true);
     } catch (err) {
       console.error(err);
       setDashboardError(err.response?.data?.message || "Unable to load teacher dashboard.");
@@ -119,12 +120,12 @@ function TeacherDashboard() {
 
   const todayAssignments = dashboardData?.recentAssignments || [];
   const teacherProfile = {
-    name: "Your Teacher",
-    role: "Class Mentor",
-    email: "teacher@example.com",
+    name: dashboardData?.teacherProfile?.name || "Your Teacher",
+    role: dashboardData?.teacherProfile?.role || "Class Mentor",
+    email: dashboardData?.teacherProfile?.email || "teacher@example.com",
     classes: dashboardData?.totalClasses ?? 0,
-    experience: "6 years",
-    campus: "Main Campus",
+    experience: dashboardData?.teacherProfile?.experience || "6 years",
+    campus: dashboardData?.teacherProfile?.campus || "Main Campus",
   };
 
   const renderOverview = () => (
@@ -212,7 +213,7 @@ function TeacherDashboard() {
                 <p className="eyebrow">Teacher attendance</p>
                 <h2>Post attendance</h2>
               </div>
-              <button className="primary-button" type="button">View history</button>
+              <button className="primary-button" type="button" onClick={() => navigate('/teacher/attendance/history')}>View history</button>
             </div>
             <div className="attendance-form-grid">
               <div className="attendance-form-card">
@@ -348,7 +349,7 @@ function TeacherDashboard() {
               </div>
             </div>
             <div className="dashboard-error" style={{ marginTop: 16 }}>
-              {dashboardLoading ? 'Loading meeting status...' : 'Track requests and send a new meeting invitation to parents.'}
+              {dashboardLoading ? 'Loading meeting status...' : `Track requests and send a new meeting invitation to parents. ${dashboardData?.meetingRequests?.total ?? 0} total, ${dashboardData?.meetingRequests?.pending ?? 0} pending.`}
             </div>
           </div>
         );
@@ -402,30 +403,16 @@ function TeacherDashboard() {
               </div>
             </div>
             <NotificationPanel
-              title="Send updates to students"
-              description="Notify your class or entire group with a single message."
+              title="Send updates to students or parents"
+              description="Message your students or parents directly from your teacher dashboard."
               showSend={true}
               sendOptions={[
-                { value: 'students', label: 'Students' },
-                { value: 'parents', label: 'Parents' },
+                { value: 'student', label: 'Students' },
+                { value: 'parent', label: 'Parents' },
               ]}
-              defaultTarget="students"
+              defaultTarget="student"
             />
-            <div className="dashboard-panel" style={{ marginTop: 20, padding: 22 }}>
-              <div className="dashboard-panel-heading">
-                <div>
-                  <p className="eyebrow">Schedule Meetings</p>
-                  <h2>Send meeting requests</h2>
-                </div>
-              </div>
-              <p style={{ marginBottom: 16 }}>Send meeting requests to parents to discuss student progress.</p>
-              <button 
-                className="primary-button"
-                onClick={() => navigate('/teacher/send-meeting-request')}
-              >
-                Send Meeting Request
-              </button>
-            </div>
+            
           </div>
         );
       case "Profile":

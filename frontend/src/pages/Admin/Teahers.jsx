@@ -2,9 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AdminLayout from "../../layouts/AdminLayout";
 import api from "../../services/api";
+import { exportToExcel, exportToPdf } from "../../utils/exportUtils";
 
 function Teachers(){
 	const [summary, setSummary] = useState({ total: 0, gender: {male:0,female:0,unknown:0}, bySubject: {} });
+	const [teachers, setTeachers] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [creating, setCreating] = useState(false);
 	const [form, setForm] = useState({ full_name:'', email:'', phone:'', gender:'', qualification:'', address:'', aadhaar:'', subject:'', experience:'' });
@@ -14,6 +16,8 @@ function Teachers(){
 			try {
 				const res = await api.get('/teachers/summary');
 				if (res.data && res.data.success) setSummary(res.data);
+				const teachersRes = await api.get('/teachers');
+				if (teachersRes.data && teachersRes.data.success) setTeachers(teachersRes.data.teachers || []);
 			} catch (err) {
 				console.error('Failed to load teachers summary', err);
 			} finally { setLoading(false); }
@@ -22,6 +26,30 @@ function Teachers(){
 	}, []);
 
 	const { total, gender, bySubject } = summary;
+
+	const handleExportTeachers = () => {
+		const headers = ["Name", "Email", "Phone", "Subject", "Gender"];
+		const rows = teachers.map((t) => [
+			t.full_name || t.name || "",
+			t.email || t.user_email || "",
+			t.phone || t.user_phone || "",
+			t.subject || "",
+			t.gender || "",
+		]);
+		exportToExcel("teachers.xls", headers, rows);
+	};
+
+	const handleExportTeachersPdf = () => {
+		const headers = ["Name", "Email", "Phone", "Subject", "Gender"];
+		const rows = teachers.map((t) => [
+			t.full_name || t.name || "",
+			t.email || t.user_email || "",
+			t.phone || t.user_phone || "",
+			t.subject || "",
+			t.gender || "",
+		]);
+		exportToPdf("teachers.pdf", "Teacher List", headers, rows);
+	};
 
 	// helper to render simple bar chart for subjects
 	const subjectEntries = Object.entries(bySubject || {});
@@ -33,10 +61,11 @@ function Teachers(){
 				<div className="panel-heading">
 					<h2>Teachers Management</h2>
 					<div className="panel-actions">
-						<Link to="/admin/teachers/add" className="primary-button">Add Teacher</Link>
-					</div>
+					<button type="button" className="outline-button" onClick={handleExportTeachersPdf}>Export PDF</button>
+					<button type="button" className="outline-button" onClick={handleExportTeachers}>Export Excel</button>
+					<Link to="/admin/teachers/add" className="primary-button">Add Teacher</Link>
 				</div>
-
+</div>
 				<div style={{ display: 'flex', gap: 18, marginTop: 12 }}>
 					<div className="metric-card" style={{ padding: 16, minWidth: 180 }}>
 						<div className="metric-top">

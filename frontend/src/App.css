@@ -211,15 +211,15 @@ form textarea { min-height: 120px; resize: vertical; }
 .placement-actions .quiet-button:hover { background: #eef6f1; }
 .placement-actions .primary-button { padding: 11px 18px; min-height: 40px; border-radius: 12px; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }.metric-card, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 7px; }.metric-card { padding: 18px 19px; min-height: 126px; }.metric-top { color: #899590; font-size: 11px; display: flex; justify-content: space-between; }.metric-mark { border-radius: 50%; width: 23px; height: 23px; text-align: center; line-height: 23px; }.mark-teal { background: var(--mint); color: var(--teal); }.mark-orange { background: #f9e8dc; color: var(--orange); }.mark-blue { background: #e4edf6; color: var(--blue); }.mark-plum { background: #eee5eb; color: var(--plum); }.metric-card strong { font-size: 28px; display: block; margin: 15px 0 5px; letter-spacing: -1px; }.metric-card small { color: #a0aaa6; font-size: 10px; }.metric-card small b { margin-right: 4px; }.up { color: #2c8974; }.down { color: #c75c46; }
-.content-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 13px; margin-top: 13px; }.lower-grid { grid-template-columns: 1.35fr .65fr; }.panel { padding: 22px; background: #fff; box-shadow: 0 12px 26px rgba(12,28,24,.04); }.panel-heading { display: flex; justify-content: space-between; gap: 16px; align-items: start; }.panel-heading h2, .panel-heading h1, .panel-heading h3 { margin: 0; font-size: 18px; letter-spacing: -.4px; }
+.content-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 13px; margin-top: 13px; }.lower-grid { grid-template-columns: 1.35fr .65fr; }.panel { padding: 22px; background: #fff; box-shadow: 0 12px 26px rgba(12,28,24,.04); }.panel-equal { display: flex; flex-direction: column; height: 100%; min-height: 460px; }.two-column-equal { display: flex; gap: 18px; align-items: stretch; width: 100%; }.btn { display: inline-flex; align-items: center; justify-content: center; background: var(--teal); color: #fff; padding: 12px 18px; border-radius: 14px; border: 0; cursor: pointer; box-shadow: 0 10px 24px rgba(25,107,99,.14); transition: transform .2s ease, box-shadow .2s ease; min-height: 44px; font-weight: 700; }.btn:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(25,107,99,.18); }.btn:disabled { opacity: .65; cursor: not-allowed; transform: none; box-shadow: 0 8px 18px rgba(25,107,99,.08); }.panel-heading { display: flex; justify-content: space-between; gap: 16px; align-items: start; }.panel-heading h2, .panel-heading h1, .panel-heading h3 { margin: 0; font-size: 18px; letter-spacing: -.4px; }
 .panel-heading .eyebrow { margin: 0; }
 .chart-card { min-height: 260px; border: 1px dashed #dae8e3; border-radius: 12px; display: grid; place-items: center; color: #6c7b76; font-size: 13px; background: linear-gradient(180deg, rgba(242,243,240,.8), rgba(255,255,255,.96)); }
 .chart-card p { margin: 0; }
 .notification-form { display: grid; gap: 18px; margin-top: 18px; }
 .assignments-page { display: grid; gap: 18px; }
 .assignments-top-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: stretch; }
-.assignments-bottom-grid { display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 18px; align-items: start; margin-top: 18px; }
-.assignments-right-column { display: grid; gap: 18px; min-height: 0; }
+.assignments-bottom-grid { display: grid; grid-template-columns: 1.4fr 0.9fr; gap: 18px; align-items: stretch; margin-top: 18px; }
+.assignments-right-column { display: grid; gap: 18px; min-height: 0; align-items: stretch; }
 .top-card { min-height: 240px; }
 .assignments-top-grid .metric-card { background: #f8fffb; border: 1px solid #d7e9e1; border-radius: 22px; padding: 24px; box-shadow: 0 16px 40px rgba(15, 45, 39, .06); }
 .assignments-panel, .classification-panel, .assignment-form, .assignment-review, .assignments-review-panel { margin-top: 0; border-radius: 24px; border: 1px solid #e3e9e4; box-shadow: 0 16px 40px rgba(15, 45, 39, .06); background: #fff; padding: 24px; }
@@ -229,6 +229,16 @@ form textarea { min-height: 120px; resize: vertical; }
 .assignment-form button { margin-top: 0; }
 .assignment-review { min-height: 0; }
 .assignments-review-panel { display: grid; gap: 16px; }
+
+/* Ensure the review list and form panels match height */
+.assignments-review-panel, .assignment-form {
+  min-height: 420px;
+}
+
+.assignments-review-panel .review-table-wrap {
+  max-height: none; /* allow flex sizing */
+  height: 100%;
+}
 .review-table-wrap { max-height: 320px; overflow-y: auto; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(22,58,52,.05); }
 .assignments-table th,
 .assignments-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eef4f0; }

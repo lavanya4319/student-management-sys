@@ -43,7 +43,7 @@ const getStudentPortal = async (req, res) => {
     const notificationsResult = await pool.query(
       `SELECT id, title, message, created_at
        FROM notifications
-       WHERE target_role = 'student' OR target_user = $1
+       WHERE target_role = 'student' OR target_role = 'all' OR target_user = $1
        ORDER BY created_at DESC
        LIMIT 10`,
       [userId]
@@ -195,6 +195,56 @@ const searchStudentByRoll = async (req, res) => {
   }
 };
 
+const payStudentFee = async (req, res) => {
+  try {
+    const feeId = Number(req.params.id);
+    if (!feeId) {
+      return res.status(400).json({ success: false, message: 'Valid fee id is required' });
+    }
+
+    const studentRes = await pool.query(
+      `SELECT id FROM students WHERE user_id = $1`,
+      [req.user.id]
+    );
+
+    if (studentRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Student profile not found' });
+    }
+
+    const studentId = studentRes.rows[0].id;
+    const feeRes = await pool.query(
+      `SELECT id, student_id, status FROM fees WHERE id = $1`,
+      [feeId]
+    );
+
+    if (feeRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Fee record not found' });
+    }
+
+    const fee = feeRes.rows[0];
+    if (fee.student_id !== studentId) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to pay this fee' });
+    }
+
+    if (fee.status === 'paid') {
+      return res.status(400).json({ success: false, message: 'This fee is already paid' });
+    }
+
+    const updateRes = await pool.query(
+      `UPDATE fees
+       SET status = 'paid', paid_date = NOW()
+       WHERE id = $1
+       RETURNING id, amount, status, description, due_date, paid_date, created_at`,
+      [feeId]
+    );
+
+    res.json({ success: true, fee: updateRes.rows[0] });
+  } catch (err) {
+    console.error('Pay fee error:', err);
+    res.status(500).json({ success: false, message: 'Unable to process fee payment', detail: err.message });
+  }
+};
+
 const postAttendance = async (req, res) => {
   try {
     const { roll_number, date, status } = req.body;
@@ -240,5 +290,6 @@ const postAttendance = async (req, res) => {
 module.exports = {
   getStudentPortal,
   searchStudentByRoll,
+  payStudentFee,
   postAttendance,
 };

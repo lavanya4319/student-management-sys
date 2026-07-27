@@ -37,13 +37,34 @@ const createNotification = async (req, res) => {
       return res.status(400).json({ success: false, message: 'title, message and target_role/target_user are required' });
     }
 
+    let normalizedTargetRole = target_role ? target_role.toString().trim().toLowerCase() : null;
+    if (normalizedTargetRole === 'students') normalizedTargetRole = 'student';
+    if (normalizedTargetRole === 'teachers') normalizedTargetRole = 'teacher';
+    if (normalizedTargetRole === 'parents') normalizedTargetRole = 'parent';
+
     const allowedRoles = ['student', 'teacher', 'parent', 'admin', 'all'];
-    if (target_role && !allowedRoles.includes(target_role)) {
+    if (normalizedTargetRole && !allowedRoles.includes(normalizedTargetRole)) {
       return res.status(400).json({ success: false, message: 'Invalid target_role' });
     }
 
-    if (sender_role !== 'admin' && target_role !== 'admin' && !target_user) {
+    if (sender_role !== 'admin' && sender_role !== 'teacher' && sender_role !== 'parent' && normalizedTargetRole !== 'admin' && !target_user) {
       return res.status(403).json({ success: false, message: 'Only admin can broadcast to roles. Other users may only send notifications to admin.' });
+    }
+
+    const roleBasedAllowed = {
+      teacher: ['student', 'parent', 'admin'],
+      parent: ['admin'],
+      admin: ['student', 'teacher', 'parent', 'admin', 'all'],
+    };
+
+    if (sender_role !== 'admin') {
+      const allowed = roleBasedAllowed[sender_role] || [];
+      if (normalizedTargetRole && !allowed.includes(normalizedTargetRole)) {
+        return res.status(403).json({ success: false, message: `Users with role ${sender_role} can only send to ${allowed.join(', ')}.` });
+      }
+      if (!normalizedTargetRole && !target_user) {
+        return res.status(400).json({ success: false, message: 'Target role or recipient is required.' });
+      }
     }
 
     const insertQuery = `
@@ -51,7 +72,7 @@ const createNotification = async (req, res) => {
       VALUES($1, $2, $3, $4, $5, $6)
       RETURNING id, title, message, target_role, target_user, sender_role, sender_user, created_at
     `;
-    const values = [title, message, target_role || null, target_user || null, sender_role, sender_user];
+    const values = [title, message, normalizedTargetRole || null, target_user || null, sender_role, sender_user];
 
     const result = await pool.query(insertQuery, values);
 

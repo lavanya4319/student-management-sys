@@ -54,4 +54,47 @@ const getAttendanceSummary = async (req, res) => {
   }
 };
 
-module.exports = { getAttendanceSummary };
+const getAttendanceHistory = async (req, res) => {
+  try {
+    // if the requester is a teacher, only return rows they posted; admins get all
+    const teacherRes = await pool.query('SELECT id FROM teachers WHERE user_id = $1', [req.user.id]);
+    let rows;
+    if (teacherRes.rows.length) {
+      const teacherId = teacherRes.rows[0].id;
+      const q = `
+        SELECT a.id, a.student_id, COALESCE(s.roll_number, s.roll_no) AS roll_number, a.date, a.status, a.note, u.full_name AS student_name, t.id AS teacher_id, tu.full_name AS teacher_name, a.created_at
+        FROM attendance a
+        LEFT JOIN students s ON a.student_id = s.id
+        LEFT JOIN users u ON s.user_id = u.id
+        LEFT JOIN teachers t ON a.teacher_id = t.id
+        LEFT JOIN users tu ON t.user_id = tu.id
+        WHERE a.teacher_id = $1
+        ORDER BY a.created_at DESC
+        LIMIT 500
+      `;
+      const r = await pool.query(q, [teacherId]);
+      rows = r.rows;
+    } else {
+      const q = `
+        SELECT a.id, a.student_id, COALESCE(s.roll_number, s.roll_no) AS roll_number, a.date, a.status, a.note, u.full_name AS student_name, t.id AS teacher_id, tu.full_name AS teacher_name, a.created_at
+        FROM attendance a
+        LEFT JOIN students s ON a.student_id = s.id
+        LEFT JOIN users u ON s.user_id = u.id
+        LEFT JOIN teachers t ON a.teacher_id = t.id
+        LEFT JOIN users tu ON t.user_id = tu.id
+        ORDER BY a.created_at DESC
+        LIMIT 500
+      `;
+      const r = await pool.query(q);
+      rows = r.rows;
+    }
+
+    res.json({ success: true, records: rows });
+  } catch (err) {
+    console.error('Attendance history error:', err);
+    res.status(500).json({ success: false, message: 'Server error', detail: err.message });
+  }
+};
+
+module.exports = { getAttendanceSummary, getAttendanceHistory };
+

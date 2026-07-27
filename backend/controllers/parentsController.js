@@ -50,7 +50,7 @@ const getParentDashboard = async (req, res) => {
     const notificationRes = await pool.query(
       `SELECT COUNT(*)::int AS total
        FROM notifications
-       WHERE target_role = 'parent' OR target_user = $1`,
+       WHERE target_role = 'parent' OR target_role = 'all' OR target_user = $1`,
       [req.user.id]
     );
 
